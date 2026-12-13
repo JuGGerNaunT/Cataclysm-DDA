@@ -2019,8 +2019,9 @@ static bool query_consume_ownership( item &target, Character &p )
 /** Consume medication.
 *   @return true if item consumed.
 */
-static bool consume_med( item &target, Character &you )
+static bool consume_med( item_location &loc, Character &you )
 {
+    item &target = *loc;
     if( !target.is_medication() ) {
         return false;
     }
@@ -2039,7 +2040,6 @@ static bool consume_med( item &target, Character &you )
 
     int amount_used = 1;
     if( target.type->has_use() ) {
-        item_location loc = item_location::form_loc( &you, &get_map(), you.pos_bub(), target );
         amount_used = target.type->invoke( &you, loc, you.pos_bub() ).value_or( 0 );
         if( amount_used <= 0 ) {
             return false;
@@ -2076,38 +2076,45 @@ static bool consume_med( item &target, Character &you )
     return true;
 }
 
-trinary Character::consume( item &target, bool force )
+static trinary consume_internal( item_location loc, Character &you, bool force )
 {
+    item &target = *loc;
     if( target.is_null() ) {
-        add_msg_if_player( m_info, _( "You don't have that item." ) );
+        you.add_msg_if_player( m_info, _( "You don't have that item." ) );
         return trinary::NONE;
     }
-    if( ( !has_trait( trait_WATERSLEEP ) && !has_trait( trait_UNDINE_SLEEP_WATER ) ) &&
-        cant_do_underwater() ) {
+    if( ( !you.has_trait( trait_WATERSLEEP ) && !you.has_trait( trait_UNDINE_SLEEP_WATER ) ) &&
+        you.cant_do_underwater() ) {
         return trinary::NONE;
     }
 
     if( target.is_craft() ) {
-        add_msg_if_player( m_info, _( "You can't eat your %s." ), target.tname() );
-        if( is_npc() ) {
-            debugmsg( "%s tried to eat a %s", get_name(), target.tname() );
+        you.add_msg_if_player( m_info, _( "You can't eat your %s." ), target.tname() );
+        if( you.is_npc() ) {
+            debugmsg( "%s tried to eat a %s", you.get_name(), target.tname() );
         }
         return trinary::NONE;
     }
-    if( is_avatar() && !query_consume_ownership( target, *this ) ) {
+    if( you.is_avatar() && !query_consume_ownership( target, you ) ) {
         return trinary::NONE;
     }
 
-    if( consume_med( target, *this ) || eat( target, *this, force ) ) {
+    if( consume_med( loc, you ) || eat( target, you, force ) ) {
 
-        get_event_bus().send<event_type::character_consumes_item>( getID(), target.typeId() );
+        get_event_bus().send<event_type::character_consumes_item>( you.getID(), target.typeId() );
 
-        invalidate_weight_carried_cache();
+        you.invalidate_weight_carried_cache();
         target.on_contents_changed();
         return !target.count_by_charges() || target.charges <= 0 ? trinary::ALL : trinary::SOME;
     }
 
     return trinary::NONE;
+}
+
+trinary Character::consume( item &target, bool force )
+{
+    item_location loc( *this, &target );
+    return consume_internal( loc, *this, force );
 }
 
 trinary Character::consume( item_location loc, bool force )
@@ -2117,8 +2124,7 @@ trinary Character::consume( item_location loc, bool force )
         return trinary::NONE;
     }
     contents_change_handler handler;
-    item &target = *loc;
-    trinary result = consume( target, force );
+    trinary result = consume_internal( loc, *this, force );
     if( result != trinary::NONE ) {
         handler.unseal_pocket_containing( loc );
     }
