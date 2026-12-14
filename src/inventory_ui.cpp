@@ -1432,35 +1432,66 @@ bool inventory_column::sort_compare( inventory_entry const &lhs, inventory_entry
     return preset.sort_compare( lhs, rhs );
 }
 
+inventory_column::item_row_map_t inventory_column::map_items_to_rows() const
+{
+    item_row_map_t rows_by_item;
+    for( entries_t const *list : {
+             &entries, &entries_hidden
+         } ) {
+        for( inventory_entry const &e : *list ) {
+            if( !e.is_item() || e.is_collation_header() ) {
+                continue;
+            }
+            for( item_location const &loc : e.locations ) {
+                rows_by_item.emplace( loc.get_item(),
+                                      std::make_pair( e.locations.front(), e.generation ) );
+            }
+        }
+    }
+    return rows_by_item;
+}
+
 bool inventory_column::indented_sort_compare( inventory_entry const &lhs,
-        inventory_entry const &rhs )
+        inventory_entry const &rhs, item_row_map_t const &rows_by_item )
 {
     // place children below all parents
-    parent_path_t const path_lhs = path_to_top( lhs, preset );
-    parent_path_t const path_rhs = path_to_top( rhs, preset );
+    parent_path_t path_lhs = path_to_top( lhs, preset );
+    parent_path_t path_rhs = path_to_top( rhs, preset );
+    auto const use_parent_rows = [&rows_by_item]( parent_path_t & path, size_t generation ) {
+        std::vector<size_t> generations( path.size(), generation );
+        for( size_t i = 1; i < path.size(); i++ ) {
+            auto const row = rows_by_item.find( path[i].get_item() );
+            if( row != rows_by_item.end() ) {
+                std::tie( path[i], generations[i] ) = row->second;
+            }
+        }
+        return generations;
+    };
+    std::vector<size_t> const generations_lhs = use_parent_rows( path_lhs, lhs.generation );
+    std::vector<size_t> const generations_rhs = use_parent_rows( path_rhs, rhs.generation );
     parent_path_t::size_type const common_depth = std::min( path_lhs.size(), path_rhs.size() );
     parent_path_t::size_type li = path_lhs.size() - common_depth;
     parent_path_t::size_type ri = path_rhs.size() - common_depth;
-    item_location p_lhs = path_lhs[li];
-    item_location p_rhs = path_rhs[ri];
-    if( p_lhs == p_rhs ) {
+    if( path_lhs[li] == path_rhs[ri] ) {
         return path_lhs.size() < path_rhs.size();
     }
     // otherwise sort the entries below their lowest common ancestor
+    size_t top_lhs = li;
+    size_t top_rhs = ri;
     while( li < path_lhs.size() && path_lhs[li] != path_rhs[ri] ) {
-        p_lhs = path_lhs[li++];
-        p_rhs = path_rhs[ri++];
+        top_lhs = li++;
+        top_rhs = ri++;
     }
 
-    inventory_entry ep_lhs( { p_lhs }, nullptr, true, 0, lhs.generation );
-    inventory_entry ep_rhs( { p_rhs }, nullptr, true, 0, rhs.generation );
+    inventory_entry ep_lhs( { path_lhs[top_lhs] }, nullptr, true, 0, generations_lhs[top_lhs] );
+    inventory_entry ep_rhs( { path_rhs[top_rhs] }, nullptr, true, 0, generations_rhs[top_rhs] );
     ep_lhs.update_cache();
     ep_rhs.update_cache();
     return sort_compare( ep_lhs, ep_rhs );
 }
 
 bool inventory_column::collated_sort_compare( inventory_entry const &lhs,
-        inventory_entry const &rhs )
+        inventory_entry const &rhs, item_row_map_t const &rows_by_item )
 {
     if( lhs.is_collated() && lhs.collation_meta == rhs.collation_meta ) {
         if( lhs.is_collation_header() ) {
@@ -1484,7 +1515,7 @@ bool inventory_column::collated_sort_compare( inventory_entry const &lhs,
     ep_lhs.update_cache();
     ep_rhs.update_cache();
     if( indent_entries() ) {
-        return indented_sort_compare( ep_lhs, ep_rhs );
+        return indented_sort_compare( ep_lhs, ep_rhs, rows_by_item );
     }
     return sort_compare( ep_lhs, ep_rhs );
 }
@@ -1576,15 +1607,17 @@ void inventory_column::prepare_paging( const std::string &filter )
     // remove entries hidden by SHOW_HIDE_CONTENTS
     move_if( entries, entries_hidden, is_not_visible );
 
+    item_row_map_t const rows_by_item = map_items_to_rows();
+
     // Then sort them with respect to categories
     std::stable_sort( entries.begin(), entries.end(),
-    [this]( const inventory_entry & lhs, const inventory_entry & rhs ) {
+    [this, &rows_by_item]( const inventory_entry & lhs, const inventory_entry & rhs ) {
         if( *lhs.get_category_ptr() == *rhs.get_category_ptr() ) {
             if( _collated ) {
-                return collated_sort_compare( lhs, rhs );
+                return collated_sort_compare( lhs, rhs, rows_by_item );
             }
             if( indent_entries() ) {
-                return indented_sort_compare( lhs, rhs );
+                return indented_sort_compare( lhs, rhs, rows_by_item );
             }
 
             return sort_compare( lhs, rhs );

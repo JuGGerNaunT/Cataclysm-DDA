@@ -1,5 +1,7 @@
+#include <algorithm>
 #include <functional>
 #include <map>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -24,8 +26,11 @@ class Character;
 
 static const itype_id itype_backpack( "backpack" );
 static const itype_id itype_bag_plastic( "bag_plastic" );
+static const itype_id itype_box_snack( "box_snack" );
 static const itype_id itype_hammer( "hammer" );
 static const itype_id itype_knife_hunting( "knife_hunting" );
+static const itype_id itype_protein_bar_peanut( "protein_bar_peanut" );
+static const itype_id itype_wrapper_bar( "wrapper_bar" );
 
 namespace
 {
@@ -73,6 +78,17 @@ void check_asked_once( const counting_preset &preset )
         CHECK( n == 1 );
     }
 }
+
+class mode_preset : public inventory_selector_preset
+{
+    public:
+        explicit mode_preset( inventory_selector::uimode mode ) {
+            state.uimode = mode;
+            save_state = &state;
+        }
+    private:
+        inventory_selector_save_state state;
+};
 
 class haul_selector_probe : public inventory_haul_selector
 {
@@ -183,4 +199,102 @@ TEST_CASE( "haul_selector_skips_items_not_on_the_tile", "[inventory][ui]" )
             }
         }
     }
+}
+
+TEST_CASE( "inventory_selector_keeps_contents_under_stacked_containers", "[inventory][ui]" )
+{
+    clear_avatar();
+    clear_map();
+    avatar &u = get_avatar();
+    map &here = get_map();
+    const tripoint_bub_ms pos = u.pos_bub();
+
+    item box( itype_box_snack );
+    for( const std::string variant : {
+             "chocolate", "chips", "chocolate"
+         } ) {
+        item bar( itype_protein_bar_peanut );
+        bar.set_itype_variant( variant );
+        item wrapper( itype_wrapper_bar );
+        REQUIRE( wrapper.put_in( bar, pocket_type::CONTAINER ).success() );
+        REQUIRE( box.put_in( wrapper, pocket_type::CONTAINER ).success() );
+    }
+    REQUIRE_FALSE( here.add_item( pos, box ).is_null() );
+
+    mode_preset preset( inventory_selector::uimode::hierarchy );
+    layout_selector selector( u, preset );
+    selector.add_map_items( pos );
+
+    int wrapper_rows = 0;
+    int bar_rows = 0;
+    for( inventory_column *col : selector.get_all_columns() ) {
+        col->prepare_paging();
+        const inventory_entry *wrapper_row = nullptr;
+        for( const inventory_entry *e : col->get_entries( []( const inventory_entry & en ) {
+        return en.is_item();
+        } ) ) {
+            if( e->any_item()->typeId() == itype_wrapper_bar ) {
+                wrapper_row = e;
+                wrapper_rows++;
+            } else if( e->any_item()->typeId() == itype_protein_bar_peanut ) {
+                bar_rows++;
+                REQUIRE( wrapper_row != nullptr );
+                CHECK( std::count( wrapper_row->locations.begin(), wrapper_row->locations.end(),
+                                   e->any_item().parent_item() ) == 1 );
+            }
+        }
+    }
+    CHECK( wrapper_rows == 2 );
+    CHECK( bar_rows == 3 );
+}
+
+TEST_CASE( "inventory_selector_category_mode_lists_items_by_their_category", "[inventory][ui]" )
+{
+    clear_avatar();
+    clear_map();
+    avatar &u = get_avatar();
+    map &here = get_map();
+    const tripoint_bub_ms pos = u.pos_bub();
+
+    item box( itype_box_snack );
+    for( const std::string variant : {
+             "chocolate", "chips", "chocolate"
+         } ) {
+        item bar( itype_protein_bar_peanut );
+        bar.set_itype_variant( variant );
+        item wrapper( itype_wrapper_bar );
+        REQUIRE( wrapper.put_in( bar, pocket_type::CONTAINER ).success() );
+        REQUIRE( box.put_in( wrapper, pocket_type::CONTAINER ).success() );
+    }
+    REQUIRE_FALSE( here.add_item( pos, box ).is_null() );
+
+    mode_preset preset( inventory_selector::uimode::categories );
+    layout_selector selector( u, preset );
+    selector.add_map_items( pos );
+
+    int wrapper_rows = 0;
+    int bar_rows = 0;
+    for( inventory_column *col : selector.get_all_columns() ) {
+        col->prepare_paging();
+        std::set<const item_category *> finished;
+        const item_category *current = nullptr;
+        for( const inventory_entry *e : col->get_entries( []( const inventory_entry & en ) {
+        return en.is_item();
+        } ) ) {
+            const item_category *cat = e->get_category_ptr();
+            CHECK( cat == &e->any_item()->get_category_of_contents() );
+            if( cat != current ) {
+                CHECK( finished.count( cat ) == 0 );
+                finished.insert( current );
+                current = cat;
+            }
+            if( e->any_item()->typeId() == itype_wrapper_bar ) {
+                wrapper_rows++;
+            } else if( e->any_item()->typeId() == itype_protein_bar_peanut ) {
+                bar_rows++;
+            }
+        }
+    }
+    CHECK( wrapper_rows == 2 );
+    CHECK( bar_rows == 3 );
 }
