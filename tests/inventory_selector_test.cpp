@@ -329,7 +329,7 @@ TEST_CASE( "inventory_row_quantity", "[inventory][ui][quantity]" )
         const item_location second = place( item( itype_hammer ) );
         const std::string name = remove_color_tags( first->tname( 1 ) );
         CHECK( row_text( { first } ) == name );
-        CHECK( row_text( { first, second } ) == name + " [2]" );
+        CHECK( row_text( { first, second } ) == name + " [x2]" );
     }
 
     SECTION( "measured items" ) {
@@ -352,6 +352,6 @@ TEST_CASE( "inventory_row_quantity", "[inventory][ui][quantity]" )
     SECTION( "stacked magazines keep their ammo and count" ) {
         const item_location first = place( item( itype_glockmag ) );
         const item_location second = place( item( itype_glockmag ) );
-        CHECK_THAT( row_text( { first, second } ), Catch::EndsWith( "] [2]" ) );
+        CHECK_THAT( row_text( { first, second } ), Catch::EndsWith( "] [x2]" ) );
     }
 }

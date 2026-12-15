@@ -87,6 +87,7 @@
 #include "translations.h"
 #include "trap.h"
 #include "units.h"
+#include "units_utility.h"
 #include "value_ptr.h"
 #include "vitamin.h"
 #include "vpart_position.h"
@@ -1666,7 +1667,7 @@ bool item::is_measured_quantity() const
 std::string item::quantity_text( unsigned int quantity ) const
 {
     return is_measured_quantity() ? type->item_measure_prefix( quantity )
-           : std::to_string( quantity );
+           : stack_size_to_string( quantity );
 }
 
 std::string item::bracketed_quantity( const std::string &inner, bool colored )
@@ -1936,7 +1937,8 @@ std::string item::amount_suffix( unsigned int quantity, bool colored ) const
                                                    type->item_measure_prefix( max_amount ) ),
                                           charges_color ) + ammotext );
                 } else {
-                    amt = wrap( type->item_measure_prefix( amount ) + ammotext );
+                    amt = wrap( ( charge_quantity ? quantity_text( amount ) : type->item_measure_prefix( amount ) ) +
+                            ammotext );
                 }
             }
         } else if( !ammotext.empty() ) {

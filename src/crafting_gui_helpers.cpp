@@ -37,6 +37,7 @@
 #include "translations.h"
 #include "type_id.h"
 #include "uistate.h"
+#include "units_utility.h"
 
 bool cannot_gain_skill_or_prof( const Character &crafter, const recipe &recp )
 {
@@ -808,7 +809,8 @@ static void result_item_header( item &dummy_item, int quantity_per_batch,
     } else {
         std::string display_name = description.empty() ? dummy_item.display_name_colored( total_quantity ) :
                                    description + ( total_quantity == 1 ? "" :
-                                           item::bracketed_quantity( std::to_string( total_quantity ), true ) );
+                                           item::bracketed_quantity(
+                                               stack_size_to_string( total_quantity ), true ) );
         info.emplace_back( "DESCRIPTION",
                            "<bold>" + classification + ": </bold>" + display_name );
     }

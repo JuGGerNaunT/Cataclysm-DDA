@@ -228,7 +228,7 @@ std::string item_comp::to_string( const int batch, const int avail ) const
     const int num_wanted = std::abs( count ) * batch;
     const item item_temp = item( type );
     const std::string name = item_temp.tname( 1, tname::base_item_name );
-    const std::string wanted = item::bracketed_quantity( type->item_measure_prefix( num_wanted ), false );
+    const std::string wanted = item::bracketed_quantity( item_temp.quantity_text( num_wanted ), false );
     if( avail == item::INFINITE_CHARGES ) {
         //~ %1$s: item name, %2$s: required amount in brackets (number or weight or volume of item, depending on type)
         return string_format( npgettext( "requirement", "%1$s%2$s (have infinite)",

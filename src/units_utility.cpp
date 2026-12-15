@@ -436,6 +436,11 @@ std::string vol_to_string( const units::volume &vol, const bool compact,
                           converted_volume.second );
 }
 
+std::string stack_size_to_string( const int stack_size )
+{
+    return "x" + std::to_string( stack_size );
+}
+
 std::string unit_to_string( const units::volume &unit, const bool compact,
                             const bool remove_trailing_zeroes )
 {

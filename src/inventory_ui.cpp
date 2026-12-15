@@ -298,8 +298,8 @@ class selection_column_preset : public inventory_selector_preset
                 }
             } else if( partial ) {
                 res += item->display_name_with_quantity( string_format( pgettext( "count", "%1$s of %2$s" ),
-                                          item->quantity_text( entry.chosen_count ),
-                                          item->quantity_text( available_count ) ) );
+                                          item->type->item_measure_prefix( entry.chosen_count ),
+                                          item->type->item_measure_prefix( available_count ) ) );
             } else {
                 res += item->display_name_colored( entry.get_total_count() );
             }

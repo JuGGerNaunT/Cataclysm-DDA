@@ -45,6 +45,7 @@
 #include "translations.h"
 #include "type_id.h"
 #include "units.h"
+#include "units_utility.h"
 #include "value_ptr.h"
 
 static const flag_id json_flag_HINT_THE_LOCATION( "HINT_THE_LOCATION" );
@@ -296,7 +297,7 @@ std::string contents( item const &it, unsigned int /* quantity */,
         return string_format( "%s%s%s / %s%s", separator, ctnc,
                               item::bracketed_quantity( contents_item.quantity_text( aggi_count ), true ),
                               colorize( _( "items" ), c_light_gray ),
-                              item::bracketed_quantity( std::to_string( total_count ), true ) );
+                              item::bracketed_quantity( stack_size_to_string( total_count ), true ) );
 
     } else if( segments[tname::segments::CONTENTS_ABREV] && !contents.empty_container() &&
                contents.num_item_stacks() != 0 ) {
@@ -304,7 +305,8 @@ std::string contents( item const &it, unsigned int /* quantity */,
             return separator + colorize( _( "items" ), c_light_gray );
         }
         return string_format( "%s%s%s", separator, colorize( _( "items" ), c_light_gray ),
-                              item::bracketed_quantity( std::to_string( contents.num_item_stacks() ), true ) );
+                              item::bracketed_quantity(
+                                  stack_size_to_string( contents.num_item_stacks() ), true ) );
     }
     return {};
 }

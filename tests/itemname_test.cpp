@@ -211,11 +211,11 @@ TEST_CASE( "display_name_rotten_food", "[item][display_name][contents]" )
 
     REQUIRE( wrapper.put_in( butter_rot2, pocket_type::CONTAINER ).success() );
     CHECK( wrapper.display_name() ==
-           "paper wrapper" + gray_separator() + butter_rot_tname + item::bracketed_quantity( "2", true ) );
+           "paper wrapper" + gray_separator() + butter_rot_tname + item::bracketed_quantity( "x2", true ) );
 
     REQUIRE( wrapper.put_in( butter_std, pocket_type::CONTAINER ).success() );
     CHECK( wrapper.display_name() ==
-           "paper wrapper" + gray_separator() + butter_std_tname + item::bracketed_quantity( "3", true ) );
+           "paper wrapper" + gray_separator() + butter_std_tname + item::bracketed_quantity( "x3", true ) );
 }
 
 static std::string plain( const item &it, unsigned int quantity = 0 )
@@ -235,8 +235,8 @@ TEST_CASE( "display_name_count_items", "[item][display_name][quantity]" )
     REQUIRE_FALSE( hammer.is_measured_quantity() );
 
     CHECK( plain( hammer ) == base_name( hammer ) );
-    CHECK( plain( hammer, 2 ) == base_name( hammer ) + " [2]" );
-    CHECK( plain( hammer, 15 ) == base_name( hammer ) + " [15]" );
+    CHECK( plain( hammer, 2 ) == base_name( hammer ) + " [x2]" );
+    CHECK( plain( hammer, 15 ) == base_name( hammer ) + " [x15]" );
 }
 
 TEST_CASE( "display_name_charge_counted_items", "[item][display_name][quantity]" )
@@ -247,8 +247,8 @@ TEST_CASE( "display_name_charge_counted_items", "[item][display_name][quantity]"
     arrow.charges = 1;
     CHECK( plain( arrow ) == base_name( arrow ) );
     arrow.charges = 2;
-    CHECK( plain( arrow ) == base_name( arrow ) + " [2]" );
-    CHECK( plain( arrow, 7 ) == base_name( arrow ) + " [7]" );
+    CHECK( plain( arrow ) == base_name( arrow ) + " [x2]" );
+    CHECK( plain( arrow, 7 ) == base_name( arrow ) + " [x7]" );
     CHECK( plain( arrow, 1 ) == base_name( arrow ) );
 }
 
@@ -301,7 +301,7 @@ TEST_CASE( "display_name_magazines", "[item][display_name][quantity][magazine]" 
     item magazine( itype_glockmag );
 
     CHECK( plain( magazine ) == base_name( magazine ) + " [0/15]" );
-    CHECK( plain( magazine, 2 ) == base_name( magazine ) + " [0/15] [2]" );
+    CHECK( plain( magazine, 2 ) == base_name( magazine ) + " [0/15] [x2]" );
 
     magazine.ammo_set( itype_9mm, 5 );
     CHECK( plain( magazine ) == base_name( magazine ) + " [5/15]" );
@@ -326,18 +326,18 @@ TEST_CASE( "display_name_body_side_stays_in_parentheses", "[item][display_name]"
     REQUIRE( sheath.set_side( side::LEFT ) );
 
     CHECK_THAT( plain( sheath ), Catch::Contains( "(left)" ) );
-    CHECK_THAT( plain( sheath, 2 ), Catch::Contains( "(left) [2]" ) );
+    CHECK_THAT( plain( sheath, 2 ), Catch::Contains( "(left) [x2]" ) );
 }
 
 TEST_CASE( "display_name_quantity_color", "[item][display_name][quantity]" )
 {
     const item hammer( itype_hammer );
-    const std::string gray = colorize( "[2]", c_light_gray );
+    const std::string gray = colorize( "[x2]", c_light_gray );
 
     CHECK_THAT( hammer.display_name_colored( 2 ), Catch::Contains( gray ) );
     CHECK_THAT( hammer.display_name( 2 ), !Catch::Contains( gray ) );
-    CHECK( item::bracketed_quantity( "2", false ) == " [2]" );
-    CHECK( item::bracketed_quantity( "2", true ) == " " + gray );
+    CHECK( item::bracketed_quantity( "x2", false ) == " [x2]" );
+    CHECK( item::bracketed_quantity( "x2", true ) == " " + gray );
 }
 
 TEST_CASE( "display_name_with_quantity_replaces_own_quantity", "[item][display_name][quantity]" )
@@ -372,7 +372,7 @@ TEST_CASE( "contents_summary_quantity", "[item][display_name][contents]" )
         REQUIRE( backpack.put_in( hammer, pocket_type::CONTAINER ).success() );
         REQUIRE( backpack.put_in( hammer, pocket_type::CONTAINER ).success() );
         CHECK_THAT( remove_color_tags( backpack.tname() ),
-                    Catch::EndsWith( "> " + base_name( hammer ) + " [2]" ) );
+                    Catch::EndsWith( "> " + base_name( hammer ) + " [x2]" ) );
     }
 
     SECTION( "one measured item" ) {
@@ -395,7 +395,7 @@ TEST_CASE( "contents_summary_quantity", "[item][display_name][contents]" )
         const item arrow( itype_test_arrow_wood, calendar::turn_zero, item::default_charges_tag{} );
         REQUIRE( backpack.put_in( arrow, pocket_type::CONTAINER ).success() );
         CHECK_THAT( remove_color_tags( backpack.tname() ),
-                    Catch::EndsWith( "> " + base_name( arrow ) + " [10]" ) );
+                    Catch::EndsWith( "> " + base_name( arrow ) + " [x10]" ) );
     }
 
     SECTION( "mixed contents" ) {
@@ -403,13 +403,13 @@ TEST_CASE( "contents_summary_quantity", "[item][display_name][contents]" )
         REQUIRE( backpack.put_in( hammer, pocket_type::CONTAINER ).success() );
         REQUIRE( backpack.put_in( item( itype_butter_test ), pocket_type::CONTAINER ).success() );
         CHECK_THAT( remove_color_tags( backpack.tname() ),
-                    Catch::EndsWith( "> " + base_name( hammer ) + " [2] / items [3]" ) );
+                    Catch::EndsWith( "> " + base_name( hammer ) + " [x2] / items [x3]" ) );
     }
 
     SECTION( "no dominant kind" ) {
         REQUIRE( backpack.put_in( hammer, pocket_type::CONTAINER ).success() );
         REQUIRE( backpack.put_in( item( itype_butter_test ), pocket_type::CONTAINER ).success() );
         REQUIRE( backpack.put_in( item( itype_bookplate ), pocket_type::CONTAINER ).success() );
-        CHECK_THAT( remove_color_tags( backpack.tname() ), Catch::EndsWith( "> items [3]" ) );
+        CHECK_THAT( remove_color_tags( backpack.tname() ), Catch::EndsWith( "> items [x3]" ) );
     }
 }
