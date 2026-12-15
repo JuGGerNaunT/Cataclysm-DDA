@@ -191,17 +191,17 @@ bool string_id<quality>::is_valid() const
 
 std::string quality_requirement::to_string( const int, const int ) const
 {
-    //~ %1$d: tool count, %2$s: quality requirement name, %3$d: quality level requirement
-    return string_format( n_gettext( "%1$d tool with %2$s of %3$d or more.",
-                                     "%1$d tools with %2$s of %3$d or more.", count ),
+    //~ %1$d: tool count, %2$s: quality requirement name, %3$d: minimum quality level
+    return string_format( n_gettext( "%1$d tool with [%3$d+ %2$s].",
+                                     "%1$d tools with [%3$d+ %2$s].", count ),
                           count, type.obj().name, level );
 }
 
 std::string quality_requirement::to_colored_string() const
 {
-    //~ %1$d: tool count, %2$s: quality requirement name, %3$d: quality level requirement
-    return string_format( n_gettext( "%1$d tool with <info>%2$s of %3$d</info> or more",
-                                     "%1$d tools with <info>%2$s of %3$d</info> or more", count ),
+    //~ %1$d: tool count, %2$s: quality requirement name, %3$d: minimum quality level
+    return string_format( n_gettext( "%1$d tool with <info>[%3$d+ %2$s]</info>",
+                                     "%1$d tools with <info>[%3$d+ %2$s]</info>", count ),
                           count, type.obj().name, level );
 }
 
@@ -215,7 +215,7 @@ std::string tool_comp::to_string( const int batch, const int ) const
     if( by_charges() ) {
         int charge_total = count * batch;
         //~ %1$s: tool name, %2$d: charge requirement
-        return string_format( npgettext( "requirement", "%1$s (%2$d charge)", "%1$s (%2$d charges)",
+        return string_format( npgettext( "requirement", "%1$s [%2$d charge]", "%1$s [%2$d charges]",
                                          charge_total ),
                               item::tname( type, 1, tname::base_item_name ), charge_total );
     } else {
@@ -228,21 +228,20 @@ std::string item_comp::to_string( const int batch, const int avail ) const
     const int num_wanted = std::abs( count ) * batch;
     const item item_temp = item( type );
     const std::string name = item_temp.tname( 1, tname::base_item_name );
-    const std::string wanted = item::bracketed_quantity( item_temp.quantity_text( num_wanted ), false );
-    if( avail == item::INFINITE_CHARGES ) {
-        //~ %1$s: item name, %2$s: required amount in brackets (number or weight or volume of item, depending on type)
-        return string_format( npgettext( "requirement", "%1$s%2$s (have infinite)",
-                                         "%1$s%2$s (have infinite)", num_wanted ),
-                              name, wanted );
-    } else if( avail > 0 ) {
-        //~ %1$s: item name, %2$s: required amount in brackets (number or weight or volume of item, depending on type), %3$s: available amount (number or weight or volume of item, depending on type)
-        return string_format( npgettext( "requirement", "%1$s%2$s (have %3$s)",
-                                         "%1$s%2$s (have %3$s)", num_wanted ),
-                              name, wanted, type->item_measure_prefix( avail ) );
+    if( avail < 0 ) {
+        return string_format( "%s%s", name,
+                              item::bracketed_quantity( item_temp.quantity_text( num_wanted ), false ) );
     }
-    //~ %1$s: item name, %2$s: required amount in brackets (number or weight or volume of item, depending on type)
-    return string_format( npgettext( "requirement", "%1$s%2$s", "%1$s%2$s", num_wanted ),
-                          name, wanted );
+    std::string have;
+    if( avail == item::INFINITE_CHARGES ) {
+        have = _( "infinite" );
+    } else if( avail == 0 ) {
+        have = "0";
+    } else {
+        have = type->item_measure_prefix( avail );
+    }
+    return string_format( "%s%s", name, item::bracketed_quantity(
+                              string_format( "%s/%s", have, type->item_measure_prefix( num_wanted ) ), false ) );
 }
 
 void quality_requirement::load( const JsonValue &value )
