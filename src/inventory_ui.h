@@ -176,7 +176,8 @@ class inventory_entry
             return locations.size();
         }
 
-        int get_total_charges() const;
+        /** Total quantity of all stacks in this row: charges for charge items, else items. */
+        int get_total_count() const;
         int get_selected_charges() const;
 
         size_t get_available_count() const;

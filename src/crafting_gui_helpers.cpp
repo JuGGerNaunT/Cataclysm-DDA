@@ -800,17 +800,17 @@ static void result_item_header( item &dummy_item, int quantity_per_batch,
 {
     int total_quantity = quantity_per_batch * batch_size;
     if( uses_charges ) {
-        std::string display_name = ( description.empty() ? dummy_item.display_name() : description );
         dummy_item.charges = total_quantity;
+        std::string display_name = ( description.empty() ? dummy_item.display_name_colored() : description );
         info.emplace_back( "DESCRIPTION",
                            "<bold>" + classification + ": </bold>" + display_name );
         dummy_item.charges /= total_quantity;
     } else {
-        std::string display_name = ( description.empty() ? dummy_item.display_name(
-                                         total_quantity ) : description );
+        std::string display_name = description.empty() ? dummy_item.display_name_colored( total_quantity ) :
+                                   description + ( total_quantity == 1 ? "" :
+                                           item::bracketed_quantity( std::to_string( total_quantity ), true ) );
         info.emplace_back( "DESCRIPTION",
-                           "<bold>" + classification + ": </bold>" + display_name +
-                           ( total_quantity == 1 ? "" : string_format( " (%d)", total_quantity ) ) );
+                           "<bold>" + classification + ": </bold>" + display_name );
     }
     if( dummy_item.has_flag( flag_VARSIZE ) &&
         dummy_item.has_flag( flag_FIT ) ) {

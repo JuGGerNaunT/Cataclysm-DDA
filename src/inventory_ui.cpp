@@ -280,15 +280,15 @@ class selection_column_preset : public inventory_selector_preset
             const size_t available_count = entry.get_available_count();
             const item_location &item = entry.any_item();
 
-            if( entry.chosen_count > 0 && entry.chosen_count < available_count ) {
-                //~ %1$s: chosen count, %2$s: available count. The replaced string is an item measure prefix, so this entire sentence would be something like "1.25kg canned beans of 2kg canned beans"
-                res += string_format( pgettext( "count", "%1$s of %2$s" ),
-                                      entry.any_item()->type->item_measure_prefix( entry.chosen_count ),
-                                      entry.any_item()->type->item_measure_prefix( available_count ) ) + " ";
-            } else if( available_count != 1 ) {
-                res += string_format( "%s ", entry.any_item()->type->item_measure_prefix( available_count ) );
-            }
+            const bool partial = entry.chosen_count > 0 && entry.chosen_count < available_count;
             if( item->is_money() ) {
+                if( partial ) {
+                    res += string_format( pgettext( "count", "%1$s of %2$s" ),
+                                          item->type->item_measure_prefix( entry.chosen_count ),
+                                          item->type->item_measure_prefix( available_count ) ) + " ";
+                } else if( available_count != 1 ) {
+                    res += string_format( "%s ", item->type->item_measure_prefix( available_count ) );
+                }
                 cata_assert( available_count == entry.get_stack_size() );
                 if( entry.chosen_count > 0 && entry.chosen_count < available_count ) {
                     res += item->display_money( available_count, item->ammo_remaining( ),
@@ -296,8 +296,12 @@ class selection_column_preset : public inventory_selector_preset
                 } else {
                     res += item->display_money( available_count, item->ammo_remaining( ) );
                 }
+            } else if( partial ) {
+                res += item->display_name_with_quantity( string_format( pgettext( "count", "%1$s of %2$s" ),
+                                          item->quantity_text( entry.chosen_count ),
+                                          item->quantity_text( available_count ) ) );
             } else {
-                res += item->display_name( available_count );
+                res += item->display_name_colored( entry.get_total_count() );
             }
             return res;
         }
@@ -602,11 +606,11 @@ bool inventory_entry::is_hidden( std::optional<bool> const &hide_entries_overrid
     return false;
 }
 
-int inventory_entry::get_total_charges() const
+int inventory_entry::get_total_count() const
 {
     int result = 0;
     for( const item_location &location : locations ) {
-        result += location->charges;
+        result += location->count();
     }
     return result;
 }
@@ -788,21 +792,14 @@ std::function<bool( const inventory_entry & )> inventory_selector_preset::get_fi
 
 std::string inventory_selector_preset::get_caption( const inventory_entry &entry ) const
 {
-    size_t count = entry.get_stack_size();
-    std::string disp_name;
-    if( entry.any_item()->is_money() ) {
-        disp_name = entry.any_item()->display_money( count, entry.any_item()->ammo_remaining( ) );
-    } else if( entry.is_collation_header() && entry.any_item()->count_by_charges() ) {
-        item temp( *entry.any_item() );
-        temp.charges = entry.get_total_charges();
-        disp_name = temp.display_name( 1, true );
-        count = 1;
-    } else {
-        disp_name = entry.any_item()->display_name( count, true );
+    const size_t count = entry.get_stack_size();
+    const item_location &loc = entry.any_item();
+    if( loc->is_money() ) {
+        const std::string disp_name = loc->display_money( count, loc->ammo_remaining() );
+        return count > 1 ? string_format( "%s %s", loc->type->item_measure_prefix( count ),
+                                          disp_name ) : disp_name;
     }
-
-    return ( count > 1 ) ? string_format( "%s %s",
-                                          entry.any_item()->type->item_measure_prefix( count ), disp_name ) : disp_name;
+    return loc->display_name_colored( entry.get_total_count() );
 }
 
 std::string inventory_selector_preset::get_denial( const inventory_entry &entry ) const

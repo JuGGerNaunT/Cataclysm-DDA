@@ -16,6 +16,7 @@
 #include "map.h"
 #include "map_helpers.h"
 #include "map_selector.h"
+#include "output.h"
 #include "player_helpers.h"
 #include "point.h"
 #include "pocket_type.h"
@@ -27,6 +28,9 @@ class Character;
 static const itype_id itype_backpack( "backpack" );
 static const itype_id itype_bag_plastic( "bag_plastic" );
 static const itype_id itype_box_snack( "box_snack" );
+static const itype_id itype_charcoal( "charcoal" );
+static const itype_id itype_flour( "flour" );
+static const itype_id itype_glockmag( "glockmag" );
 static const itype_id itype_hammer( "hammer" );
 static const itype_id itype_knife_hunting( "knife_hunting" );
 static const itype_id itype_protein_bar_peanut( "protein_bar_peanut" );
@@ -297,4 +301,57 @@ TEST_CASE( "inventory_selector_category_mode_lists_items_by_their_category", "[i
     }
     CHECK( wrapper_rows == 2 );
     CHECK( bar_rows == 3 );
+}
+
+static std::string row_text( const std::vector<item_location> &locations )
+{
+    const inventory_selector_preset preset;
+    const inventory_entry entry( locations );
+    return remove_color_tags( preset.get_cell_text( entry, 0 ) );
+}
+
+TEST_CASE( "inventory_row_quantity", "[inventory][ui][quantity]" )
+{
+    clear_avatar();
+    clear_map();
+    map &here = get_map();
+    const tripoint_bub_ms pos = get_avatar().pos_bub();
+    const map_cursor cursor( &here, pos );
+
+    const auto place = [&]( const item & it ) {
+        item &placed = here.add_item( pos, it );
+        REQUIRE_FALSE( placed.is_null() );
+        return item_location( cursor, &placed );
+    };
+
+    SECTION( "count items" ) {
+        const item_location first = place( item( itype_hammer ) );
+        const item_location second = place( item( itype_hammer ) );
+        const std::string name = remove_color_tags( first->tname( 1 ) );
+        CHECK( row_text( { first } ) == name );
+        CHECK( row_text( { first, second } ) == name + " [2]" );
+    }
+
+    SECTION( "measured items" ) {
+        const item_location first = place( item( itype_flour ) );
+        const item_location second = place( item( itype_flour ) );
+        const std::string name = remove_color_tags( first->tname( 1 ) );
+        CHECK( row_text( { first } ) == name + " [" + first->quantity_text( 1 ) + "]" );
+        CHECK( row_text( { first, second } ) == name + " [" + first->quantity_text( 2 ) + "]" );
+    }
+
+    SECTION( "charge items" ) {
+        item charcoal( itype_charcoal );
+        charcoal.charges = 100;
+        const item_location loc = place( charcoal );
+        const std::string name = remove_color_tags( loc->tname( 1 ) );
+        CHECK( row_text( { loc } ) == name + " [" + loc->quantity_text( 100 ) + "]" );
+        CHECK( row_text( { loc, loc } ) == name + " [" + loc->quantity_text( 200 ) + "]" );
+    }
+
+    SECTION( "stacked magazines keep their ammo and count" ) {
+        const item_location first = place( item( itype_glockmag ) );
+        const item_location second = place( item( itype_glockmag ) );
+        CHECK_THAT( row_text( { first, second } ), Catch::EndsWith( "] [2]" ) );
+    }
 }

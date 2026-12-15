@@ -227,50 +227,22 @@ std::string item_comp::to_string( const int batch, const int avail ) const
 {
     const int num_wanted = std::abs( count ) * batch;
     const item item_temp = item( type );
-    if( item_temp.count_by_charges() ) {
-        // Count-by-charge
-
-        if( avail == item::INFINITE_CHARGES ) {
-            //~ %1$s: item name, %2$s: charge requirement (number or weight or volume of item, depending on type)
-            return string_format( npgettext( "requirement", "%2$s %1$s (have infinite)",
-                                             "%2$s %1$s (have infinite)",
-                                             num_wanted ),
-                                  item_temp.tname( 1, tname::base_item_name ),
-                                  type->item_measure_prefix( num_wanted ) );
-        } else if( avail > 0 ) {
-            //~ %1$s: item name, %2$s: charge requirement (number or weight or volume of item, depending on type), %3%s: available charges (number or weight or volume of item, depending on type)
-            return string_format( npgettext( "requirement", "%2$s %1$s (have %3$s)",
-                                             "%2$s %1$s (have %3$s)", num_wanted ),
-                                  item_temp.tname( 1, tname::base_item_name ),
-                                  type->item_measure_prefix( num_wanted ),
-                                  type->item_measure_prefix( avail ) );
-        } else {
-            //~ %1$s: item name, %2$s: charge requirement (number or weight or volume of item, depending on type)
-            return string_format( npgettext( "requirement", "%2$s %1$s", "%2$s %1$s", num_wanted ),
-                                  item_temp.tname( 1, tname::base_item_name ), type->item_measure_prefix( num_wanted ) );
-        }
-    } else {
-        if( avail == item::INFINITE_CHARGES ) {
-            //~ %1$s: item name, %2$s: required count (number or weight or volume of item, depending on type)
-            return string_format( npgettext( "requirement", "%2$s %1$s (have infinite)",
-                                             "%2$s %1$s (have infinite)",
-                                             num_wanted ),
-                                  item_temp.tname( num_wanted, tname::base_item_name ),
-                                  type->item_measure_prefix( num_wanted ) );
-        } else if( avail > 0 ) {
-            //~ %1$s: item name, %2$s: required count (number or weight or volume of item, depending on type), %3%d: available count (number or weight or volume of item, depending on type)
-            return string_format( npgettext( "requirement", "%2$s %1$s (have %3$s)",
-                                             "%2$s %1$s (have %3$s)", num_wanted ),
-                                  item_temp.tname( num_wanted, tname::base_item_name ),
-                                  type->item_measure_prefix( num_wanted ),
-                                  type->item_measure_prefix( avail ) );
-        } else {
-            //~ %1$s: item name, %2$s: required count (number or weight or volume of item, depending on type)
-            return string_format( npgettext( "requirement", "%2$s %1$s", "%2$s %1$s", num_wanted ),
-                                  item_temp.tname( num_wanted, tname::base_item_name ),
-                                  type->item_measure_prefix( num_wanted ) );
-        }
+    const std::string name = item_temp.tname( 1, tname::base_item_name );
+    const std::string wanted = item::bracketed_quantity( type->item_measure_prefix( num_wanted ), false );
+    if( avail == item::INFINITE_CHARGES ) {
+        //~ %1$s: item name, %2$s: required amount in brackets (number or weight or volume of item, depending on type)
+        return string_format( npgettext( "requirement", "%1$s%2$s (have infinite)",
+                                         "%1$s%2$s (have infinite)", num_wanted ),
+                              name, wanted );
+    } else if( avail > 0 ) {
+        //~ %1$s: item name, %2$s: required amount in brackets (number or weight or volume of item, depending on type), %3$s: available amount (number or weight or volume of item, depending on type)
+        return string_format( npgettext( "requirement", "%1$s%2$s (have %3$s)",
+                                         "%1$s%2$s (have %3$s)", num_wanted ),
+                              name, wanted, type->item_measure_prefix( avail ) );
     }
+    //~ %1$s: item name, %2$s: required amount in brackets (number or weight or volume of item, depending on type)
+    return string_format( npgettext( "requirement", "%1$s%2$s", "%1$s%2$s", num_wanted ),
+                          name, wanted );
 }
 
 void quality_requirement::load( const JsonValue &value )

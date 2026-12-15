@@ -2108,8 +2108,8 @@ void salvage_actor::cut_up( Character &p, item_location &cut ) const
                 result.charges = amount;
                 amount = 1;
             }
-            add_msg( m_good, n_gettext( "Salvaged %1$i %2$s.", "Salvaged %1$i %2$s.", amount ),
-                     amount, result.display_name( amount ) );
+            add_msg( m_good, n_gettext( "Salvaged %1$i %2$s.", "Salvaged %1$i %2$s.", salvaged_mat.second ),
+                     salvaged_mat.second, result.tname( salvaged_mat.second ) );
             if( filthy ) {
                 result.set_flag( flag_FILTHY );
             }

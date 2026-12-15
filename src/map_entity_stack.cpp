@@ -78,11 +78,9 @@ void map_entity_stack<item>::make_name_cache()
     }
 
     const int count = get_selected_count();
-    if( count > 1 ) {
-        text += string_format( "%s ",
-                               get_selected_entity()->type->item_measure_prefix( count ) );
-    }
-    text += get_selected_entity()->display_name( count );
+    const item *selected = get_selected_entity();
+    const int quantity = selected->count_by_charges() ? selected->charges * count : count;
+    text += selected->display_name_colored( quantity );
 
     entities[selected_index].cached_name = text;
 }

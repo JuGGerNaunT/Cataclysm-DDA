@@ -1627,7 +1627,9 @@ std::string Character::weapname_simple( bool color_faults ) const
         const bool no_mode = !current_mode.target;
         tname::segment_bitset segs( tname::default_tname );
         segs.reset( tname::segments::TAGS );
-        std::string gun_name = no_mode ? weapon.display_name( 1, color_faults ) :
+        std::string gun_name = no_mode ? ( color_faults ?
+                                           weapon.display_name_colored() :
+                                           weapon.display_name() ) :
                                current_mode->tname( 1, segs, color_faults );
         return gun_name;
 
