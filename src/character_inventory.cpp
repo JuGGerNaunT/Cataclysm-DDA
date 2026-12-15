@@ -2458,6 +2458,18 @@ const item &Character::best_item_with_quality( const quality_id &qid ) const
     return null_item_reference();
 }
 
+static bool put_into_vehicle_or_drop_confirmed( Character &you, item_drop_reason reason,
+        const item &it )
+{
+    if( it.made_of( phase_id::GAS ) && !test_mode &&
+        !query_yn( _( "The %s will vent and be lost.  Really do so?" ),
+                   it.tname() ) ) {
+        return false;
+    }
+    put_into_vehicle_or_drop( you, reason, { it } );
+    return true;
+}
+
 bool Character::add_or_drop_with_msg( item &it, const bool /*unloading*/, const item *avoid,
                                       const item *original_inventory_item )
 {
@@ -2466,9 +2478,9 @@ bool Character::add_or_drop_with_msg( item &it, const bool /*unloading*/, const 
         return it.charges <= 0;
     }
     if( !this->can_pickVolume( it, false, avoid ) ) {
-        put_into_vehicle_or_drop( *this, item_drop_reason::too_large, { it } );
+        return put_into_vehicle_or_drop_confirmed( *this, item_drop_reason::too_large, it );
     } else if( !this->can_pickWeight( it, false ) ) {
-        put_into_vehicle_or_drop( *this, item_drop_reason::too_heavy, { it } );
+        return put_into_vehicle_or_drop_confirmed( *this, item_drop_reason::too_heavy, it );
     } else {
         bool wielded_has_it = false;
         // Cannot use weapon.has_item(it) because it skips any pockets that
@@ -2488,11 +2500,11 @@ bool Character::add_or_drop_with_msg( item &it, const bool /*unloading*/, const 
                                   original_inventory_item, /*allow_drop=*/false, /*allow_wield=*/allow_wield );
         if( ni == item_location::nowhere ) {
             // failed to add
-            put_into_vehicle_or_drop( *this, item_drop_reason::tumbling, { it } );
+            return put_into_vehicle_or_drop_confirmed( *this, item_drop_reason::tumbling, it );
         } else if( &*ni == &it ) {
             // merged into the original stack, restore original charges
             it.charges = prev_charges;
-            put_into_vehicle_or_drop( *this, item_drop_reason::tumbling, { it } );
+            return put_into_vehicle_or_drop_confirmed( *this, item_drop_reason::tumbling, it );
         } else {
             // successfully added
             add_msg( _( "You put the %s in your inventory." ), ni->tname() );
