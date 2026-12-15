@@ -290,9 +290,8 @@ std::string contents( item const &it, unsigned int /* quantity */,
             if( total_count <= 1 && !contents_item.is_measured_quantity() ) {
                 return string_format( "%s%s", separator, ctnc );
             }
-            const unsigned quantity = contents_item.count_by_charges() ? contents_item.charges : total_count;
             return string_format( "%s%s%s", separator, ctnc,
-                                  item::bracketed_quantity( contents_item.quantity_text( quantity ), true ) );
+                                  item::bracketed_quantity( contents_item.quantity_text( total_count ), true ) );
         }
         return string_format( "%s%s%s / %s%s", separator, ctnc,
                               item::bracketed_quantity( contents_item.quantity_text( aggi_count ), true ),

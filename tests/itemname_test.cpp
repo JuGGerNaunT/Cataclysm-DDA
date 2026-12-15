@@ -303,8 +303,8 @@ TEST_CASE( "display_name_magazines", "[item][display_name][quantity][magazine]" 
     CHECK( plain( magazine ) == base_name( magazine ) + " [0/15]" );
     CHECK( plain( magazine, 2 ) == base_name( magazine ) + " [0/15] [x2]" );
 
-    magazine.ammo_set( itype_9mm, 5 );
-    CHECK( plain( magazine ) == base_name( magazine ) + " [5/15]" );
+    magazine.ammo_set( itype_9mm, 4 );
+    CHECK( plain( magazine ) == base_name( magazine ) + " [4/15]" );
     CHECK_THAT( magazine.display_name(), Catch::Contains( get_tag_from_color( c_red ) ) );
 
     magazine.ammo_set( itype_9mm, 15 );
