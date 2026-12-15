@@ -11466,7 +11466,7 @@ void fix_wound_activity_actor::finish( player_activity &act, Character &who )
         who.takeoff( t_loc );
     }
 
-    if( who.has_wounds( healed_bp.id() ) ) {
+    if( who.has_fixable_wounds( healed_bp.id() ) ) {
         who.pick_wound_fix( healed_bp );
     }
 }
