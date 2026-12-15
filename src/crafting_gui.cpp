@@ -1706,8 +1706,10 @@ void crafting_ui_impl::draw_modifier_table( const recipe &recp,
                     ImGui::TextColored( cataimgui::imvec4_from_color( c_white ), "%s",
                                         prof.id->name().c_str() );
                     ImGui::Unindent( row_indent );
-                    time_pct_cell( prof.time_multiplier );
-                    skill_mod_cell( -prof.skill_penalty );
+                    time_pct_cell( recipe::proficiency_time_malus( *crafter, prof,
+                                   avail.get_book_bonuses() ) );
+                    skill_mod_cell( -recipe::proficiency_skill_malus( *crafter, prof,
+                                    avail.get_book_bonuses() ) );
                 }
             }
         }
