@@ -4044,7 +4044,7 @@ bodypart_id heal_actor::use_healing_item( Character &healer, Character &patient,
                 add_msg( m_info, _( "Never mind." ) );
                 return bodypart_str_id::NULL_ID().id(); // canceled
             }
-            if( patient.has_wounds( healed.id() ) ) {
+            if( patient.has_fixable_wounds( healed.id() ) ) {
                 const std::vector<wound> &wounds = patient.wounds_on( healed.id() );
                 if( !std::any_of( wounds.begin(), wounds.end(), [&healer]( const wound & wd ) {
                 return wd.treatable_by( healer );
