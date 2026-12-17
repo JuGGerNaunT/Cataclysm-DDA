@@ -298,8 +298,8 @@ class selection_column_preset : public inventory_selector_preset
                 }
             } else if( partial ) {
                 res += item->display_name_with_quantity( string_format( pgettext( "count", "%1$s of %2$s" ),
-                                          item->type->item_measure_prefix( entry.chosen_count ),
-                                          item->type->item_measure_prefix( available_count ) ) );
+                        item->type->item_measure_prefix( entry.chosen_count ),
+                        item->type->item_measure_prefix( available_count ) ) );
             } else {
                 res += item->display_name_colored( entry.get_total_count() );
             }
@@ -1454,7 +1454,7 @@ bool inventory_column::indented_sort_compare( inventory_entry const &lhs,
     // place children below all parents
     parent_path_t path_lhs = path_to_top( lhs, preset );
     parent_path_t path_rhs = path_to_top( rhs, preset );
-    auto const use_parent_rows = [&rows_by_item]( parent_path_t & path, size_t generation ) {
+    auto const use_parent_rows = [&rows_by_item]( parent_path_t &path, size_t generation ) {
         std::vector<size_t> generations( path.size(), generation );
         for( size_t i = 1; i < path.size(); i++ ) {
             auto const row = rows_by_item.find( path[i].get_item() );
