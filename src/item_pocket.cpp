@@ -1324,12 +1324,13 @@ void item_pocket::contents_info( std::vector<iteminfo> &info, int pocket_number,
 
             if( contents_item->made_of_from_type( phase_id::LIQUID ) ) {
                 info.emplace_back( "DESCRIPTION",
-                                   colorize( space + contents_item->display_name_colored(), contents_item->color_in_contents_summary() ) );
+                                   colorize( space + contents_item->display_name_colored(),
+                                             contents_item->color_in_contents_summary() ) );
                 info.emplace_back( vol_to_info( cont_type_str, desc + space, contents_item->volume() ) );
             } else {
                 info.emplace_back( "DESCRIPTION",
                                    space + colorize( contents_item->display_name_colored( count > 1 ? count : 0 ),
-                                           contents_item->color_in_contents_summary() ) );
+                                                     contents_item->color_in_contents_summary() ) );
             }
         }
     }

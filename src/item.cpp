@@ -1934,11 +1934,11 @@ std::string item::amount_suffix( unsigned int quantity, bool colored ) const
                         charges_color = c_light_green;
                     }
                     amt = wrap( colorize( string_format( "%s/%s", type->item_measure_prefix( amount ),
-                                                   type->item_measure_prefix( max_amount ) ),
+                                                         type->item_measure_prefix( max_amount ) ),
                                           charges_color ) + ammotext );
                 } else {
                     amt = wrap( ( charge_quantity ? quantity_text( amount ) : type->item_measure_prefix( amount ) ) +
-                            ammotext );
+                                ammotext );
                 }
             }
         } else if( !ammotext.empty() ) {
