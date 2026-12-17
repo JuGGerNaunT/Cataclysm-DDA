@@ -154,7 +154,8 @@ void pocket_favorite_callback::add_pockets( item_location il,
         return;
     }
 
-    pocket_selector.addentry( -1, false, '\0', string_format( "%s%s", depth, i.display_name_colored() ) );
+    pocket_selector.addentry( -1, false, '\0', string_format( "%s%s", depth,
+                              i.display_name_colored() ) );
     // pad list with empty entries for the items themselves
     saved_pockets.emplace_back( nullptr, 0, nullptr, item_location() );
 

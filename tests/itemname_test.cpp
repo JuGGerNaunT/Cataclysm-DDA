@@ -181,7 +181,8 @@ TEST_CASE( "display_name_includes_item_contents", "[item][display_name][contents
     std::string const color_end_tag = "</color>";
     CHECK( quiver.display_name() ==
            "<color_c_green>++</color>\u00A0"
-           "test quiver" + gray_separator() + arrow_color + "test wooden broadhead arrow" + color_end_tag + " [10]" );
+           "test quiver" + gray_separator() + arrow_color + "test wooden broadhead arrow" + color_end_tag +
+           " [10]" );
 }
 
 TEST_CASE( "display_name_rotten_food", "[item][display_name][contents]" )

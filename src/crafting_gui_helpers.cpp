@@ -802,7 +802,8 @@ static void result_item_header( item &dummy_item, int quantity_per_batch,
     int total_quantity = quantity_per_batch * batch_size;
     if( uses_charges ) {
         dummy_item.charges = total_quantity;
-        std::string display_name = ( description.empty() ? dummy_item.display_name_colored() : description );
+        std::string display_name = ( description.empty() ? dummy_item.display_name_colored() :
+                                     description );
         info.emplace_back( "DESCRIPTION",
                            "<bold>" + classification + ": </bold>" + display_name );
         dummy_item.charges /= total_quantity;

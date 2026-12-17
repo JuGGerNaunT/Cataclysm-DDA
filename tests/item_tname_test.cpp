@@ -704,7 +704,8 @@ TEST_CASE( "nested_items_tname", "[item][tname]" )
         backpack_hiking.put_in( rock, pocket_type::CONTAINER );
 
         std::string const rock_nested_tname = colorize( rock.tname(), rock.color_in_contents_summary() );
-        std::string const hammers_nested_tname = colorize( hammer.tname(), rock.color_in_contents_summary() );
+        std::string const hammers_nested_tname = colorize( hammer.tname(),
+                rock.color_in_contents_summary() );
         std::string const rocks_nested_tname = colorize( rock.tname(), rock.color_in_contents_summary() );
         REQUIRE( rock_nested_tname == "<color_c_light_gray>TEST rock</color>" );
         SECTION( "single rock" ) {
@@ -849,7 +850,8 @@ TEST_CASE( "nested_items_tname", "[item][tname]" )
                        u.will_eat( pepper ).value() == edible_rating::INEDIBLE ) );
             REQUIRE( bag.put_in( salt, pocket_type::CONTAINER ).success() );
             REQUIRE( bag.put_in( pepper, pocket_type::CONTAINER ).success() );
-            CHECK( bag.tname( 1 ) == "plastic bag" + sep + colorize( cat_food_str, c_dark_gray ) + qty( "x2" ) );
+            CHECK( bag.tname( 1 ) == "plastic bag" + sep + colorize( cat_food_str,
+                    c_dark_gray ) + qty( "x2" ) );
         }
 
         SECTION( "non-perishable" ) {
