@@ -1,7 +1,6 @@
 #include "cata_generators.h"
 
 #include <memory>
-#include <random>
 
 #include "point.h"
 #include "rng.h"
@@ -14,8 +13,8 @@ class RandomPointGenerator final :
 {
     public:
         RandomPointGenerator( int low, int high ) :
-            engine( rng_get_engine() ),
-            dist( low, high ) {
+            low( low ),
+            high( high ) {
             this->next();
         }
 
@@ -24,12 +23,14 @@ class RandomPointGenerator final :
         }
 
         bool next() override {
-            current_point = point( dist( engine ), dist( engine ) );
+            const int x = rng( low, high );
+            const int y = rng( low, high );
+            current_point = point( x, y );
             return true;
         }
     protected:
-        cata_default_random_engine &engine;
-        std::uniform_int_distribution<> dist;
+        int low;
+        int high;
         point current_point;
 };
 
@@ -38,9 +39,10 @@ class RandomTripointGenerator final :
 {
     public:
         RandomTripointGenerator( int low, int high, int zlow, int zhigh ) :
-            engine( rng_get_engine() ),
-            xy_dist( low, high ),
-            z_dist( zlow, zhigh ) {
+            low( low ),
+            high( high ),
+            zlow( zlow ),
+            zhigh( zhigh ) {
             this->next();
         }
 
@@ -49,13 +51,17 @@ class RandomTripointGenerator final :
         }
 
         bool next() override {
-            current_point = tripoint( xy_dist( engine ), xy_dist( engine ), z_dist( engine ) );
+            const int x = rng( low, high );
+            const int y = rng( low, high );
+            const int z = rng( zlow, zhigh );
+            current_point = tripoint( x, y, z );
             return true;
         }
     protected:
-        cata_default_random_engine &engine;
-        std::uniform_int_distribution<> xy_dist;
-        std::uniform_int_distribution<> z_dist;
+        int low;
+        int high;
+        int zlow;
+        int zhigh;
         tripoint current_point;
 };
 

@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <random>
 #include <utility>
 
 #include "calendar.h"
@@ -102,9 +101,9 @@ void field_entry::initialize_decay()
     if( type.obj().linear_half_life ) {
         decay_time = calendar::turn - age + type.obj().half_life;
     } else {
-        std::exponential_distribution<> d( 1.0f / ( M_LOG2E * to_turns<float>
-                                           ( type.obj().half_life ) ) );
-        decay_time = calendar::turn - age + time_duration::from_turns( d( rng_get_engine() ) );
+        const double decay_turns = exponential_roll( 1.0f / ( M_LOG2E * to_turns<float>
+                                   ( type.obj().half_life ) ) );
+        decay_time = calendar::turn - age + time_duration::from_turns( decay_turns );
     }
 }
 

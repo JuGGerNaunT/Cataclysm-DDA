@@ -858,7 +858,7 @@ void npc::learn_ma_styles_from_traits()
     for( const trait_id &iter : get_functioning_mutations() ) {
         if( !iter->initial_ma_styles.empty() ) {
             std::vector<matype_id> shuffled_trait_styles = iter->initial_ma_styles;
-            std::shuffle( shuffled_trait_styles.begin(), shuffled_trait_styles.end(), rng_get_engine() );
+            rng_shuffle( shuffled_trait_styles.begin(), shuffled_trait_styles.end() );
 
             for( const matype_id &style : shuffled_trait_styles ) {
                 if( !martial_arts_data->has_martialart( style ) ) {

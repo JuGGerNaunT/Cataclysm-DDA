@@ -765,7 +765,7 @@ TEST_CASE( "overmap_terrain_coverage", "[overmap][slow]" )
         CAPTURE( num_missing );
         constexpr size_t max_to_report = 100;
         if( num_missing > max_to_report ) {
-            std::shuffle( missing.begin(), missing.end(), rng_get_engine() );
+            rng_shuffle( missing.begin(), missing.end() );
             missing.erase( missing.begin() + max_to_report, missing.end() );
         }
         std::sort( missing.begin(), missing.end() );

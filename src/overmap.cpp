@@ -1959,7 +1959,7 @@ void overmap::place_forest_trails()
 
             // ...and then add our random points.
             int random_point_count = 0;
-            std::shuffle( forest_points.begin(), forest_points.end(), rng_get_engine() );
+            rng_shuffle( forest_points.begin(), forest_points.end() );
             for( const auto &random_point : forest_points ) {
                 if( random_point_count >= max_random_points ) {
                     break;
@@ -2178,7 +2178,7 @@ void overmap::place_roads( const std::vector<const overmap *> &neighbor_overmaps
             if( neighbor_overmaps[static_cast<int>( dir )] == nullptr ) {
                 // all the points on an edge except the 10 on each corner
                 std::vector<tripoint_om_omt> border = get_border( dir, 0, 10 );
-                std::shuffle( border.begin(), border.end(), rng_get_engine() );
+                rng_shuffle( border.begin(), border.end() );
                 for( const tripoint_om_omt &p : border ) {
                     // Make sure these points don't conflict with rivers.
                     if( !( is_river( ter( p ) ) ||
@@ -2247,12 +2247,12 @@ void overmap::place_railroads( const std::vector<const overmap *> &neighbor_over
         }
 
         std::array < size_t, 4 > dirs = {0, 1, 2, 3};
-        std::shuffle( dirs.begin(), dirs.end(), rng_get_engine() );
+        rng_shuffle( dirs.begin(), dirs.end() );
 
         for( size_t dir : dirs ) {
             // only potentially add a new random connection toward ungenerated overmaps
             if( neighbor_overmaps[dir] == nullptr ) {
-                std::shuffle( omap_num.begin(), omap_num.end(), rng_get_engine() );
+                rng_shuffle( omap_num.begin(), omap_num.end() );
                 for( const int &i : omap_num ) {
                     tripoint_om_omt tmp = tripoint_om_omt(
                                               edge_coords_x[dir] >= 0 ? edge_coords_x[dir] : i,
@@ -2940,7 +2940,7 @@ om_direction::type overmap::random_special_rotation( const overmap_special &spec
         }
     }
     // Pick first valid rotation at random.
-    std::shuffle( first, last, rng_get_engine() );
+    rng_shuffle( first, last );
     const auto rotation = std::find_if( first, last, [&]( om_direction::type elem ) {
         return can_place_special( special, p, elem, must_be_unexplored );
     } );
@@ -3141,7 +3141,7 @@ om_special_sectors get_sectors( const int sector_width )
             res.emplace_back( x, y );
         }
     }
-    std::shuffle( res.begin(), res.end(), rng_get_engine() );
+    rng_shuffle( res.begin(), res.end() );
     return om_special_sectors{ res, sector_width };
 }
 
@@ -3155,7 +3155,7 @@ bool overmap::place_special_attempt(
                              rng( p2.y(), p2.y() + sector_width - 1 ), 0 );
     const city &nearest_city = get_nearest_city( p );
 
-    std::shuffle( enabled_specials.begin(), enabled_specials.end(), rng_get_engine() );
+    rng_shuffle( enabled_specials.begin(), enabled_specials.end() );
     std::set<int> priorities;
     for( const overmap_special_placement &os : enabled_specials ) {
         priorities.emplace( os.special_details->get_priority() );
@@ -3210,7 +3210,7 @@ void overmap::place_specials_pass(
     const bool place_optional, const bool must_be_unexplored )
 {
     // Walk over sectors in random order, to minimize "clumping".
-    std::shuffle( sectors.sectors.begin(), sectors.sectors.end(), rng_get_engine() );
+    rng_shuffle( sectors.sectors.begin(), sectors.sectors.end() );
     for( auto it = sectors.sectors.begin(); it != sectors.sectors.end(); ) {
         const size_t attempts = 10;
         bool placed = false;
@@ -3492,7 +3492,7 @@ void overmap::place_mongroups()
                             // the shuffling is so they aren't all aligned consistently.
                             int new_size = 4 - ( trig_dist( target_omt, city_center ) / city_distance_increment );
                             if( new_size > 0 ) {
-                                std::shuffle( local_sm_list.begin(), local_sm_list.end(), rng_get_engine() );
+                                rng_shuffle( local_sm_list.begin(), local_sm_list.end() );
                                 local_sm_list.resize( new_size );
 
                                 submap_list.insert( submap_list.end(), local_sm_list.begin(), local_sm_list.end() );
@@ -3515,7 +3515,7 @@ void overmap::place_mongroups()
 
                 // if there aren't enough roads, we'll just reuse them, re-shuffled.
                 while( desired_zombies > 0 ) {
-                    std::shuffle( submap_list.begin(), submap_list.end(), rng_get_engine() );
+                    rng_shuffle( submap_list.begin(), submap_list.end() );
                     for( tripoint_om_sm const &s : submap_list ) {
                         if( desired_zombies <= 0 ) {
                             break;

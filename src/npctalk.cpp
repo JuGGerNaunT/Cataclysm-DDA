@@ -1992,7 +1992,7 @@ struct item_eoc_runner {
             }
         } else if( option == "random" ) {
             if( !true_items.empty() ) {
-                std::shuffle( true_items.begin(), true_items.end(), rng_get_engine() );
+                rng_shuffle( true_items.begin(), true_items.end() );
                 run_eoc( true_items.back(), true_eocs );
                 true_items.pop_back();
             } else {
@@ -4174,7 +4174,7 @@ talk_effect_fun_t::func f_level_spell_class( const JsonObject &jo, std::string_v
         }
         if( !valid_spells.empty() ) {
             if( random ) {
-                std::shuffle( valid_spells.begin(), valid_spells.end(), rng_get_engine() );
+                rng_shuffle( valid_spells.begin(), valid_spells.end() );
                 const spell_id improve = valid_spells.front();
                 const int current_level = d.actor( is_npc )->get_spell_level( improve );
                 d.actor( is_npc )->set_spell_level( improve, current_level + levels.evaluate( d ) );

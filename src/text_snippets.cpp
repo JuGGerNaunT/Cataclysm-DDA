@@ -3,7 +3,6 @@
 #include <algorithm>
 #include <cstddef>
 #include <functional>
-#include <random>
 #include <utility>
 
 #include "cata_utility.h"
@@ -276,15 +275,9 @@ snippet_id snippet_library::random_id_from_category( const std::string &cat ) co
     if( weight_sum == 0 ) {
         return snippet_id::NULL_ID();
     }
-    // uniform_int_distribution always returns zero when the random engine is
-    // cata_default_random_engine aka std::minstd_rand0 and the seed is small,
-    // so std::mt19937 is used instead. This engine is deterministically seeded,
-    // so acceptable.
-    // NOLINTNEXTLINE(cata-determinism)
-    std::mt19937 generator( rng_bits() );
-    std::uniform_int_distribution<uint64_t> dis( 0, weight_sum - 1 );
+    const uint64_t pick = rng_seeded_uint64( rng_bits(), 0, weight_sum - 1 );
     const auto sit = std::upper_bound(
-                         it->second.ids.begin(), it->second.ids.end(), dis( generator ),
+                         it->second.ids.begin(), it->second.ids.end(), pick,
     []( const uint64_t loc, const weighted_id & wid ) {
         return loc < wid.weight_acc;
     } );
@@ -310,14 +303,7 @@ std::optional<translation> snippet_library::random_from_category( const std::str
     if( weight_sum == 0 ) {
         return std::nullopt;
     }
-    // uniform_int_distribution always returns zero when the random engine is
-    // cata_default_random_engine aka std::minstd_rand0 and the seed is small,
-    // so std::mt19937 is used instead. This engine is deterministically seeded,
-    // so acceptable.
-    // NOLINTNEXTLINE(cata-determinism)
-    std::mt19937 generator( seed );
-    std::uniform_int_distribution<uint64_t> dis( 0, weight_sum - 1 );
-    const uint64_t loc = dis( generator );
+    const uint64_t loc = rng_seeded_uint64( seed, 0, weight_sum - 1 );
     if( loc < ids_weighted_sum ) {
         const auto sit = std::upper_bound(
                              it->second.ids.begin(), it->second.ids.end(), loc,

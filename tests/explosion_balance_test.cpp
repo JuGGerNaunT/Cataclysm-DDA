@@ -4,7 +4,6 @@
 #include <functional>
 #include <map>
 #include <memory>
-#include <random>
 #include <set>
 #include <sstream>
 #include <string>
@@ -165,8 +164,7 @@ static void check_lethality( const itype_id &explosive_id, const int range, floa
     const float fragment_count = static_cast<float>( shr.casing_mass ) / shr.fragment_mass;
     const fragment_cloud cloud_at_target =
         shrapnel_calc( { fragment_velocity, fragment_count }, { 1.2, 1.0 }, std::max( 1, range ) );
-    std::poisson_distribution<> d( cloud_at_target.density );
-    int hits = d( rng_get_engine() );
+    int hits = rng_poisson( cloud_at_target.density );
     INFO( "Casing mass " << shr.casing_mass );
     INFO( "fragment mass " << shr.fragment_mass );
     INFO( "Total fragments " << fragment_count );

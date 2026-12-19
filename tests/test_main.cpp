@@ -459,6 +459,10 @@ int main( int argc, const char *argv[] )
         limitDebugLevel( limit_debug_level );
     }
 
+    // Use the platform independent random distributions, so a seed reproduces
+    // the same test run on every platform.
+    rng_set_portable_mode( true );
+
     // Set the seed for mapgen (the seed will also be reset before each test)
     const unsigned int seed = session.config().rngSeed();
     if( seed ) {

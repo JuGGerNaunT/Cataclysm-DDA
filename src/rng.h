@@ -2,8 +2,10 @@
 #ifndef CATA_SRC_RNG_H
 #define CATA_SRC_RNG_H
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <functional>
 #include <iterator>
 #include <optional>
@@ -30,9 +32,39 @@ void rng_set_engine_seed( unsigned int seed );
 using cata_default_random_engine = std::minstd_rand0;
 cata_default_random_engine::result_type rng_get_first_seed();
 cata_default_random_engine &rng_get_engine();
+
+// Chooses how random values are derived from the engine.
+// false (default): the standard library distributions are used. Their algorithms
+// differ between standard library implementations, so the same seed gives
+// different results on different platforms.
+// true: Cataclysm's own distribution algorithms are used, so the same seed gives
+// the same results on every platform. Used by the tests to make failures reproducible.
+void rng_set_portable_mode( bool portable );
+bool rng_is_portable_mode();
+
 unsigned int rng_bits();
 
 int rng( int lo, int hi );
+int rng_poisson( double mean );
+int rng_binomial( int trials, double probability );
+// Returns an index into weights, chosen with probability proportional to its weight.
+int rng_discrete( const std::vector<double> &weights );
+// Returns a value in [lo, hi] from a generator seeded with the given seed.
+// The same seed always gives the same value.
+uint64_t rng_seeded_uint64( unsigned int seed, uint64_t lo, uint64_t hi );
+
+template<typename RandomIt>
+void rng_shuffle( RandomIt first, RandomIt last )
+{
+    if( !rng_is_portable_mode() ) {
+        std::shuffle( first, last, rng_get_engine() );
+        return;
+    }
+    const int count = static_cast<int>( last - first );
+    for( int i = count - 1; i > 0; --i ) {
+        std::iter_swap( first + i, first + rng( 0, i ) );
+    }
+}
 double rng_float( double lo, double hi );
 
 template<typename U>

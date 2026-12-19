@@ -4,7 +4,6 @@
 #include <cstdio>
 #include <functional>
 #include <memory>
-#include <random>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -114,8 +113,7 @@ static void randomly_fill_transparency(
     // Construct a rng that produces integers in a range selected to provide the probability
     // we want, i.e. if we want 1/4 tiles to be set, produce numbers in the range 0-3,
     // with 0 indicating the bit is set.
-    std::uniform_int_distribution<unsigned int> distribution( 0, denominator );
-    auto rng = [&distribution] { return distribution( rng_get_engine() ); };
+    auto rng = [denominator] { return static_cast<unsigned int>( ::rng( 0, denominator ) ); };
 
     // Initialize the transparency value of each square to a random value.
     transparency_cache.fill_from_callable( [numerator, &rng]() {
