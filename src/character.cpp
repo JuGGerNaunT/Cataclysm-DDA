@@ -113,6 +113,7 @@
 #include "viewer.h"
 #include "vitamin.h"
 #include "vpart_position.h"
+#include "water_splash.h"
 #include "weather.h"
 
 static const activity_id ACT_AUTODRIVE( "ACT_AUTODRIVE" );
@@ -2083,6 +2084,9 @@ int Character::footstep_sound() const
                 volume /= 2;
             }
         } else {
+            if( ( is_walking() || is_running() ) && is_wading( *this ) ) {
+                volume *= 1.5;
+            }
             volume = calculate_by_enchantment( volume, enchant_vals::mod::FOOTSTEP_NOISE );
         }
     }
@@ -2109,8 +2113,8 @@ void Character::make_footstep_noise() const
                        mounted_creature.get()->type->get_footsteps(),
                        false, "none", "none" );
     } else {
-        sounds::sound( pos_bub(), volume, sounds::sound_t::movement, _( "footsteps" ), true,
-                       "none", "none" );    // Sound of footsteps may awaken nearby monsters
+        sounds::sound( pos_bub(), volume, sounds::sound_t::movement,
+                       is_wading( *this ) ? _( "splash!" ) : _( "footsteps" ), true, "none", "none" );
     }
     sfx::do_footstep( *this );
 }
@@ -5789,7 +5793,7 @@ std::list<item> Character::use_charges( const itype_id &what, int qty, const int
 
     } else if( what == itype_UPS ) {
         // Fairly sure that nothing comes here. But handle it anyways.
-        debugmsg( _( "This UPS use needs updating.  Create issue on github." ) );
+        debugmsg( "This UPS use needs updating.  Create issue on github." );
         consume_ups( units::from_kilojoule( static_cast<std::int64_t>( qty ) ), radius );
         return res;
     }
