@@ -1,3 +1,4 @@
+#include <initializer_list>
 #include <set>
 #include <string>
 
@@ -12,8 +13,8 @@
 #include "player_helpers.h"
 #include "pocket_type.h"
 #include "ret_val.h"
+#include "subbodypart.h"
 #include "type_id.h"
-#include "units.h"
 
 static const itype_id itype_9mm( "9mm" );
 static const itype_id itype_backpack( "backpack" );

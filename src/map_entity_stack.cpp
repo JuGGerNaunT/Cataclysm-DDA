@@ -11,7 +11,6 @@
 #include "item_category.h"
 #include "item_search.h"
 #include "item_tname.h"
-#include "itype.h"
 #include "line.h"
 #include "localized_comparator.h"
 #include "mapdata.h"
