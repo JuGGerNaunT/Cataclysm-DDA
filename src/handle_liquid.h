@@ -123,11 +123,13 @@ namespace liquid_handler
  * Does not consume moves (the move cost is presumed to be covered by the activity that
  * produced the liquid).
  *
+ * @param allow_drop when nothing can take the liquid, the NPC may put down the container
+ * it is in; otherwise the liquid is spilled on the ground.
  * @return whether any liquid was handled
  * TODO: this function is completely distinct from fill_liquid_activity_actor
  * and handle_liquid; it should not be.
  */
-bool handle_npc_liquid( liquid_wrapper &source, Character &who );
+bool handle_npc_liquid( liquid_wrapper &source, Character &who, bool allow_drop = true );
 
 /**
  * Handle liquids from inside a container item. The function also handles consuming move points.

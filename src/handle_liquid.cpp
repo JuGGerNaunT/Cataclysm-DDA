@@ -262,7 +262,7 @@ void liquid_dest_opt::deserialize( const JsonValue &jsin )
 namespace liquid_handler
 {
 
-bool handle_npc_liquid( liquid_wrapper &source, Character &who )
+bool handle_npc_liquid( liquid_wrapper &source, Character &who, bool allow_drop )
 {
     if( !source ) {
         return false;
@@ -366,7 +366,7 @@ bool handle_npc_liquid( liquid_wrapper &source, Character &who )
         if( best_idx < 0 ) {
             // No suitable container, drop liquid container if possible; if not, spill on the ground
             liquid_handled = true;
-            if( source_is_loc && source.type == liquid_source_type::MAP_ITEM ) {
+            if( allow_drop && source_is_loc && source.type == liquid_source_type::MAP_ITEM ) {
                 who.drop( source.standard_item.parent_item(), who.pos_bub() );
                 break;
             }

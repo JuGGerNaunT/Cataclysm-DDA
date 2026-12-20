@@ -309,7 +309,8 @@ class item_pocket
         void on_pickup( Character &guy, const item_location &parent_container = item_location::nowhere );
         void on_contents_changed();
         // @return true if all handle_liquid returned true
-        bool handle_liquid_or_spill( Character &guy, const item_location &parent_container );
+        bool handle_liquid_or_spill( Character &guy, const item_location &parent_container,
+                                     bool allow_drop = true );
         void clear_items();
         bool has_item( const item &it ) const;
         item *get_item_with( const std::function<bool( const item & )> &filter );
