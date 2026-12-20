@@ -80,6 +80,7 @@ static const furn_str_id furn_f_makeshift_bed( "f_makeshift_bed" );
 static const itype_id itype_2x4( "2x4" );
 static const itype_id itype_backpack( "backpack" );
 static const itype_id itype_bottle_plastic( "bottle_plastic" );
+static const itype_id itype_bucket( "bucket" );
 static const itype_id itype_can_medium( "can_medium" );
 static const itype_id itype_knife_combat( "knife_combat" );
 static const itype_id itype_lighter( "lighter" );
@@ -3749,4 +3750,88 @@ TEST_CASE( "follower_fetches_only_items_within_its_follow_reach", "[npc][behavio
             }
         }
     }
+}
+
+static int count_on_tile( const tripoint_bub_ms &p, const itype_id &type )
+{
+    int count = 0;
+    for( const item &it : get_map().i_at( p ) ) {
+        if( it.typeId() == type ) {
+            count++;
+        }
+    }
+    return count;
+}
+
+static int charges_on_tile( const tripoint_bub_ms &p, const itype_id &type )
+{
+    int charges = 0;
+    for( const item &it : get_map().i_at( p ) ) {
+        if( it.typeId() == type ) {
+            charges += it.charges;
+        }
+    }
+    return charges;
+}
+
+static item bucket_of_water( int charges = 2 )
+{
+    item bucket( itype_bucket );
+    bucket.put_in( item( itype_water_clean, calendar::turn, charges ), pocket_type::CONTAINER );
+    return bucket;
+}
+
+TEST_CASE( "npc_keeps_an_open_container_it_picks_up_and_spills_its_liquid", "[npc][liquid]" )
+{
+    drink_setup();
+    npc &guy = spawn_follower( leader_pos + tripoint( 2, 0, 0 ) );
+    guy.worn.wear_item( guy, item( itype_backpack ), false, false );
+    get_map().build_map_cache( 0 );
+
+    guy.i_add( bucket_of_water() );
+
+    CHECK( guy.has_item_with( []( const item & it ) {
+        return it.typeId() == itype_bucket && it.is_container_empty();
+    } ) );
+    CHECK( count_on_tile( guy.pos_bub(), itype_bucket ) == 0 );
+    CHECK( charges_on_tile( guy.pos_bub(), itype_water_clean ) == 2 );
+}
+
+TEST_CASE( "npc_pours_the_liquid_of_a_picked_up_container_into_one_it_carries", "[npc][liquid]" )
+{
+    drink_setup();
+    npc &guy = spawn_follower( leader_pos + tripoint( 2, 0, 0 ) );
+    guy.worn.wear_item( guy, item( itype_backpack ), false, false );
+    guy.i_add( item( itype_waterskin ) );
+    get_map().build_map_cache( 0 );
+
+    guy.i_add( bucket_of_water() );
+
+    CHECK( guy.has_item_with( []( const item & it ) {
+        return it.typeId() == itype_bucket && it.is_container_empty();
+    } ) );
+    CHECK( guy.charges_of( itype_water_clean ) == 2 );
+    CHECK( charges_on_tile( guy.pos_bub(), itype_water_clean ) == 0 );
+    CHECK( count_on_tile( guy.pos_bub(), itype_bucket ) == 0 );
+}
+
+TEST_CASE( "npc_spills_what_does_not_fit_when_pouring_a_picked_up_container", "[npc][liquid]" )
+{
+    drink_setup();
+    npc &guy = spawn_follower( leader_pos + tripoint( 2, 0, 0 ) );
+    guy.worn.wear_item( guy, item( itype_backpack ), false, false );
+    guy.i_add( item( itype_waterskin ) );
+    get_map().build_map_cache( 0 );
+    const int room = item( itype_waterskin ).get_remaining_capacity_for_liquid(
+                         item( itype_water_clean, calendar::turn, 1000 ), false );
+    REQUIRE( room > 0 );
+
+    guy.i_add( bucket_of_water( room + 2 ) );
+
+    CHECK( guy.has_item_with( []( const item & it ) {
+        return it.typeId() == itype_bucket && it.is_container_empty();
+    } ) );
+    CHECK( guy.charges_of( itype_water_clean ) == room );
+    CHECK( charges_on_tile( guy.pos_bub(), itype_water_clean ) == 2 );
+    CHECK( count_on_tile( guy.pos_bub(), itype_bucket ) == 0 );
 }
