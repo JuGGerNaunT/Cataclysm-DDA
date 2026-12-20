@@ -126,7 +126,7 @@ class portable_rng
         }
 
         static int poisson( cata_default_random_engine &eng, double mean ) {
-            if( mean <= 0.0 ) {
+            if( !( mean > 0.0 ) || !std::isfinite( mean ) ) {
                 return 0;
             }
             if( mean < 10.0 ) {
@@ -168,7 +168,7 @@ class portable_rng
         // Counts successes by skipping over the failures between them, which
         // follow a geometric distribution. Takes about trials * min(p, 1 - p) steps.
         static int binomial( cata_default_random_engine &eng, int trials, double probability ) {
-            if( trials <= 0 || probability <= 0.0 ) {
+            if( trials <= 0 || !( probability > 0.0 ) ) {
                 return 0;
             }
             if( probability >= 1.0 ) {
@@ -176,12 +176,17 @@ class portable_rng
             }
             const bool flipped = probability > 0.5;
             const double p = flipped ? 1.0 - probability : probability;
-            const double log_q = std::log( 1.0 - p );
+            const double log_q = std::log1p( -p );
+            if( log_q == 0.0 ) {
+                // p is too small to ever produce a success.
+                return flipped ? trials : 0;
+            }
             int successes = 0;
-            int64_t position = 0;
+            // A double, because a gap can be far larger than any integer type holds.
+            double position = 0.0;
             while( true ) {
                 const double gap = std::log( 1.0 - unit_interval( eng ) ) / log_q;
-                position += static_cast<int64_t>( std::floor( gap ) ) + 1;
+                position += std::floor( gap ) + 1.0;
                 if( position > trials ) {
                     break;
                 }

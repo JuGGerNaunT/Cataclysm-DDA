@@ -193,3 +193,13 @@ TEST_CASE( "portable_rng_distributions_have_the_expected_shape", "[rng]" )
         return rng_discrete( { 1, 3 } );
     }, 0.75, 0.1875 );
 }
+
+TEST_CASE( "portable_rng_handles_extreme_parameters", "[rng]" )
+{
+    REQUIRE( rng_is_portable_mode() );
+    CHECK( rng_binomial( 100, 1e-300 ) == 0 );
+    CHECK( rng_binomial( 100, 1.0 - 1e-300 ) == 100 );
+    CHECK( rng_binomial( 100, std::nan( "" ) ) == 0 );
+    CHECK( rng_poisson( std::nan( "" ) ) == 0 );
+    CHECK( rng_poisson( -5.0 ) == 0 );
+}
