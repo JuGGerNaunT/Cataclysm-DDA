@@ -704,8 +704,6 @@ TEST_CASE( "nested_items_tname", "[item][tname]" )
         backpack_hiking.put_in( rock, pocket_type::CONTAINER );
 
         std::string const rock_nested_tname = colorize( rock.tname(), rock.color_in_contents_summary() );
-        std::string const hammers_nested_tname = colorize( hammer.tname(),
-                rock.color_in_contents_summary() );
         std::string const rocks_nested_tname = colorize( rock.tname(), rock.color_in_contents_summary() );
         REQUIRE( rock_nested_tname == "<color_c_light_gray>TEST rock</color>" );
         SECTION( "single rock" ) {
@@ -742,15 +740,15 @@ TEST_CASE( "nested_items_tname", "[item][tname]" )
             CHECK( backpack_hiking.tname( 1 ) == color_pref + "hiking backpack" + sep +
                    rocks_nested_tname + qty( "x3" ) );
         }
-        SECTION( "dominant type" ) {
+        SECTION( "repeated type among others" ) {
             backpack_hiking.clear_items();
             REQUIRE( backpack_hiking.put_in( hammer, pocket_type::CONTAINER ).success() );
             REQUIRE( backpack_hiking.put_in( hammer, pocket_type::CONTAINER ).success() );
             REQUIRE( backpack_hiking.put_in( bag, pocket_type::CONTAINER ).success() );
             CHECK( backpack_hiking.tname( 1 ) == color_pref + "hiking backpack" + sep +
-                   hammers_nested_tname + qty( "x2" ) + " / " + items_str + qty( "x3" ) );
+                   items_str + qty( "x3" ) );
         }
-        SECTION( "dominant category" ) {
+        SECTION( "repeated category among others" ) {
             backpack_hiking.clear_items();
             REQUIRE( rock.get_category_shallow().id == rock2.get_category_shallow().id );
             REQUIRE( backpack_hiking.put_in( rock, pocket_type::CONTAINER ).success() );
@@ -759,9 +757,7 @@ TEST_CASE( "nested_items_tname", "[item][tname]" )
             REQUIRE( rock.get_category_of_contents().id != purse.get_category_of_contents().id );
             REQUIRE( backpack_hiking.put_in( purse, pocket_type::CONTAINER ).success() );
             CHECK( backpack_hiking.tname( 1 ) ==
-                   color_pref + "hiking backpack" + sep +
-                   colorize( rock.get_category_shallow().name_noun( 1 ), c_magenta ) + qty( "x2" ) +
-                   " / " + items_str + qty( "x3" ) );
+                   color_pref + "hiking backpack" + sep + items_str + qty( "x3" ) );
         }
         SECTION( "container has whitelist" ) {
             std::string const wlmark = "⁺";
@@ -811,7 +807,7 @@ TEST_CASE( "nested_items_tname", "[item][tname]" )
             CHECK( backpack_hiking.tname( 1 ) == color_pref + "hiking backpack" + sep +
                    purse_color + color_pref + "purse" + color_end_tag + qty( "x2" ) );
         }
-        SECTION( "dominant nested category" ) {
+        SECTION( "repeated nested category among others" ) {
             REQUIRE( bag.put_in( rock, pocket_type::CONTAINER ).success() );
             REQUIRE( bag_garbage.put_in( rock, pocket_type::CONTAINER ).success() );
             REQUIRE( bag.get_category_of_contents().id == rock.get_category_of_contents().id );
@@ -823,9 +819,7 @@ TEST_CASE( "nested_items_tname", "[item][tname]" )
             REQUIRE( bag.get_category_of_contents().id != bag2.get_category_of_contents().id );
             REQUIRE( backpack_hiking.put_in( bag2, pocket_type::CONTAINER ).success() );
             CHECK( backpack_hiking.tname( 1 ) ==
-                   color_pref + "hiking backpack" + sep +
-                   colorize( rock.get_category_shallow().name_noun( 1 ), c_magenta ) + qty( "x2" ) +
-                   " / " + items_str + qty( "x3" ) );
+                   color_pref + "hiking backpack" + sep + items_str + qty( "x3" ) );
         }
     }
     tname::segment_bitset type_only;
@@ -850,8 +844,8 @@ TEST_CASE( "nested_items_tname", "[item][tname]" )
                        u.will_eat( pepper ).value() == edible_rating::INEDIBLE ) );
             REQUIRE( bag.put_in( salt, pocket_type::CONTAINER ).success() );
             REQUIRE( bag.put_in( pepper, pocket_type::CONTAINER ).success() );
-            CHECK( bag.tname( 1 ) == "plastic bag" + sep + colorize( cat_food_str,
-                    c_dark_gray ) + qty( "x2" ) );
+            const std::string shown = colorize( cat_food_str, c_dark_gray ) + qty( "x2" );
+            CHECK( bag.tname( 1 ) == "plastic bag" + sep + shown );
         }
 
         SECTION( "non-perishable" ) {

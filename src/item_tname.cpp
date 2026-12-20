@@ -5,6 +5,7 @@
 #include <cmath>
 #include <iomanip>
 #include <iterator>
+#include <list>
 #include <memory>
 #include <optional>
 #include <set>
@@ -35,7 +36,9 @@
 #include "mutation.h"
 #include "options.h"
 #include "overmapbuffer.h"
+#include "pocket_type.h"
 #include "point.h"
+#include "quantity_formatter.h"
 #include "recipe.h"
 #include "relic.h"
 #include "string_formatter.h"
@@ -226,8 +229,10 @@ std::string craft( item const &it, unsigned int /* quantity */,
         } else {
             maintext = string_format( _( "in progress %s" ), it.get_making().result_name() );
         }
-        if( it.charges > 1 ) {
-            maintext += string_format( " (%d)", it.charges );
+        const int batch = it.get_making_batch_size();
+        if( batch > 1 ) {
+            const std::string count = stack_size_to_string( batch );
+            maintext += quantity_formatter::bracketed_quantity( count, false );
         }
         return string_format( "%s (%d%%)", maintext, it.get_display_progress_percent() );
     }
@@ -259,21 +264,24 @@ std::string contents( item const &it, unsigned int /* quantity */,
 {
     item_contents const &contents = it.get_contents();
     std::string const separator = " " + colorize( ">", c_light_gray ) + " ";
-    if( item::aggregate_t aggi = it.aggregated_contents();
-        segments[tname::segments::CONTENTS_FULL] && aggi ) {
+    const item::aggregate_t aggi = it.aggregated_contents( 0, 2, true );
+    if( segments[tname::segments::CONTENTS_FULL] && aggi &&
+        aggi.count == contents.num_item_stacks() ) {
 
         const item &contents_item = *aggi.header;
-        const unsigned aggi_count = contents_item.count_by_charges() && contents_item.charges > 1
-                                    ? contents_item.charges
-                                    : aggi.count;
-        const unsigned total_count = contents_item.count_by_charges() && contents_item.charges > 1
-                                     ? contents_item.charges
-                                     : contents.num_item_stacks();
+        const bool one_type = aggi.info.bits[tname::segments::TYPE];
+        unsigned count = aggi.count;
+        if( one_type && contents_item.count_by_charges() ) {
+            count = 0;
+            for( const item *content : contents.all_items_top( pocket_type::CONTAINER ) ) {
+                count += content->charges;
+            }
+        }
 
         // without full contents for nested items to prevent excessively long names
         segment_bitset abrev( aggi.info.bits );
         abrev.set( tname::segments::CONTENTS_FULL, false );
-        abrev.set( tname::segments::CONTENTS_ABREV, aggi_count == 1 );
+        abrev.set( tname::segments::CONTENTS_ABREV, aggi.count == 1 );
         abrev.set( tname::segments::CATEGORY,
                    abrev[tname::segments::CATEGORY] && !abrev[tname::segments::TYPE] );
         std::string const contents_tname = contents_item.tname( 1, abrev );
@@ -283,29 +291,29 @@ std::string contents( item const &it, unsigned int /* quantity */,
 
         // Don't append an item count for single items, or items that are ammo-exclusive
         // (eg: quivers), as they format their own counts.
-        if( !segments[tname::segments::CONTENTS_COUNT] || !it.ammo_types().empty() ) {
+        const bool measured = one_type && contents_item.is_measured_quantity();
+        if( !segments[tname::segments::CONTENTS_COUNT] || it.counts_own_ammo() ||
+            ( count <= 1 && !measured ) ) {
             return string_format( "%s%s", separator, ctnc );
         }
-        if( total_count == aggi_count || total_count <= 1 ) {
-            if( total_count <= 1 && !contents_item.is_measured_quantity() ) {
-                return string_format( "%s%s", separator, ctnc );
-            }
-            return string_format( "%s%s%s", separator, ctnc,
-                                  item::bracketed_quantity( contents_item.quantity_text( total_count ), true ) );
+        std::string shown;
+        if( measured ) {
+            shown = quantity_formatter::quantity_text( contents_item, count );
+        } else {
+            shown = stack_size_to_string( count );
         }
-        return string_format( "%s%s%s / %s%s", separator, ctnc,
-                              item::bracketed_quantity( contents_item.quantity_text( aggi_count ), true ),
-                              colorize( _( "items" ), c_light_gray ),
-                              item::bracketed_quantity( stack_size_to_string( total_count ), true ) );
+        return string_format( "%s%s%s", separator, ctnc,
+                              quantity_formatter::bracketed_quantity( shown, true ) );
 
     } else if( segments[tname::segments::CONTENTS_ABREV] && !contents.empty_container() &&
                contents.num_item_stacks() != 0 ) {
-        if( !segments[tname::segments::CONTENTS_COUNT] ) {
-            return separator + colorize( _( "items" ), c_light_gray );
+        const std::string items_text = colorize( _( "items" ), c_light_gray );
+        if( !segments[tname::segments::CONTENTS_COUNT] || it.counts_own_ammo() ) {
+            return separator + items_text;
         }
-        return string_format( "%s%s%s", separator, colorize( _( "items" ), c_light_gray ),
-                              item::bracketed_quantity(
-                                  stack_size_to_string( contents.num_item_stacks() ), true ) );
+        const std::string count = stack_size_to_string( contents.num_item_stacks() );
+        return string_format( "%s%s%s", separator, items_text,
+                              quantity_formatter::bracketed_quantity( count, true ) );
     }
     return {};
 }

@@ -101,6 +101,8 @@ class string_input_popup // NOLINT(cata-xy)
         bool _handled = false;
         bool _text_changed = false;
 
+        std::function<std::string( const std::string & )> _live_description;
+
         void create_window();
         void create_context();
 
@@ -137,6 +139,12 @@ class string_input_popup // NOLINT(cata-xy)
          */
         string_input_popup &description( const std::string &value ) {
             _description = value;
+            return *this;
+        }
+        /** Like description(), but rebuilt from the current input every time the popup is drawn. */
+        string_input_popup &live_description(
+            const std::function<std::string( const std::string & )> &value ) {
+            _live_description = value;
             return *this;
         }
         /**

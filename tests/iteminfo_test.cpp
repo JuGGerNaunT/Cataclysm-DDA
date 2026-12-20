@@ -2594,7 +2594,7 @@ TEST_CASE( "tool_info", "[iteminfo][tool]" )
         item matches( itype_test_matches );
         CHECK( item_info_str( matches, capacity ) ==
                "--\n"
-               "Maximum <color_c_yellow>20</color> charges of match.\n" );
+               "Maximum x20 match.\n" );
     }
 
     SECTION( "tool with charges" ) {
@@ -2606,7 +2606,7 @@ TEST_CASE( "tool_info", "[iteminfo][tool]" )
 
         CHECK( item_info_str( matches, charges ) ==
                "--\n"
-               "<color_c_white>Charges</color>: 20\n" );
+               "<color_c_white>Loaded</color>: x20 match\n" );
     }
 
     SECTION( "candle with feedback on burnout" ) {

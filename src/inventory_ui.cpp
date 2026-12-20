@@ -46,6 +46,7 @@
 #include "options.h"
 #include "output.h"
 #include "point.h"
+#include "quantity_formatter.h"
 #include "ret_val.h"
 #include "sdltiles.h"
 #include "string_formatter.h"
@@ -298,9 +299,11 @@ class selection_column_preset : public inventory_selector_preset
                     res += item->display_money( available_count, item->ammo_remaining( ) );
                 }
             } else if( partial ) {
-                res += item->display_name_with_quantity( string_format( pgettext( "count", "%1$s of %2$s" ),
-                        item->type->item_measure_prefix( entry.chosen_count ),
-                        item->type->item_measure_prefix( available_count ) ) );
+                const int chosen = static_cast<int>( entry.chosen_count );
+                const int available = static_cast<int>( available_count );
+                const std::string portion =
+                    quantity_formatter::portion_text( chosen, available, item->typeId(), false );
+                res += item->display_name_with_quantity( portion );
             } else {
                 res += item->display_name_colored( entry.get_total_count() );
             }
@@ -2869,9 +2872,12 @@ inventory_selector::header_stats inventory_selector::get_pocket_summary_header_s
                                                            other_spaces[i].second.max_containable_length,
                                                            other_spaces[i].first->is_restricted()
                                                          );
-                    other_space_strings.push_back( string_format( "%s %s%s", str1, str2,
-                                                   ( other_spaces_copies[i] > 1 ? string_format( " (%d)", other_spaces_copies[i] ) : "" ) )
-                                                 );
+                    std::string copies;
+                    if( other_spaces_copies[i] > 1 ) {
+                        const std::string stack = stack_size_to_string( other_spaces_copies[i] );
+                        copies = quantity_formatter::bracketed_quantity( stack, false );
+                    }
+                    other_space_strings.push_back( string_format( "%s %s%s", str1, str2, copies ) );
                 }
                 if( other_spaces_display_truncated ) {
                     other_space_strings.emplace_back( "…" );
@@ -3062,6 +3068,11 @@ inventory_selector::header_stats_line inventory_selector::build_pocket_stats_lin
     auto [free_pocket_str1, free_pocket_str2] = free_pocket ? build_space_stats( free_pocket_volume,
             free_pocket->min_containable_length(), free_pocket_length,
             free_pocket->is_restricted() ) : build_invalid_space_stats();
+    std::string copies;
+    if( free_pocket_copies > 1 ) {
+        const std::string count = stack_size_to_string( free_pocket_copies );
+        copies = quantity_formatter::bracketed_quantity( count, false );
+    }
     return {
         prefix.empty() ? "" : ( prefix + " " ) + colorize( _( "Free: " ), color_label ),
         header_stats_tab_stop,
@@ -3069,7 +3080,7 @@ inventory_selector::header_stats_line inventory_selector::build_pocket_stats_lin
         header_stats_tab_stop,
         free_pocket_str2,
         header_stats_tab_stop,
-        ( free_pocket_copies > 1 ? string_format( " (%d)", free_pocket_copies ) : "" ),
+        copies,
         header_stats_tab_stop, // extra stops to align with the max-space printing version
         header_stats_tab_stop,
         header_stats_tab_stop
@@ -3094,6 +3105,11 @@ inventory_selector::header_stats_line inventory_selector::build_pocket_stats_lin
     auto [max_pocket_str1, max_pocket_str2] = max_pocket ? build_space_stats( max_pocket_volume,
             max_pocket->min_containable_length(), max_pocket_length,
             max_pocket->is_restricted() ) : build_invalid_space_stats();
+    std::string copies;
+    if( free_pocket_copies > 1 ) {
+        const std::string count = stack_size_to_string( free_pocket_copies );
+        copies = quantity_formatter::bracketed_quantity( count, false );
+    }
     return {
         prefix.empty() ? "" : ( prefix + " " ) + colorize( _( "Free: " ), color_label ),
         header_stats_tab_stop,
@@ -3101,7 +3117,7 @@ inventory_selector::header_stats_line inventory_selector::build_pocket_stats_lin
         header_stats_tab_stop,
         free_pocket_str2,
         header_stats_tab_stop,
-        ( free_pocket_copies > 1 ? string_format( " (%d)", free_pocket_copies ) : "" ),
+        copies,
         header_stats_tab_stop,
         " | ",
         colorize( _( "Max: " ), color_label ),

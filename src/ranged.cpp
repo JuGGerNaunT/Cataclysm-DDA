@@ -71,6 +71,7 @@
 #include "pocket_type.h"
 #include "point.h"
 #include "projectile.h"
+#include "quantity_formatter.h"
 #include "ret_val.h"
 #include "rng.h"
 #include "skill.h"
@@ -4389,10 +4390,16 @@ void target_ui::panel_gun_info( int &text_y )
         mvwprintz( w_target, point( 1, text_y++ ), c_red, _( "OUT OF AMMO" ) );
     } else if( ammo ) {
         bool is_favorite = relevant->is_ammo_container() && relevant->first_ammo().is_favorite;
-        str = string_format( m->ammo_remaining( ) ? _( "Ammo: %s%s (%d/%d)" ) : _( "Ammo: %s%s" ),
+        str = string_format( _( "Ammo: %s%s" ),
                              colorize( ammo->nname( std::max( m->ammo_remaining( ), 1 ) ), ammo->color ),
-                             colorize( is_favorite ? " *" : "", ammo->color ), m->ammo_remaining( ),
-                             m->ammo_capacity( ammo->ammo->type ) );
+                             colorize( is_favorite ? " *" : "", ammo->color ) );
+        if( m->ammo_remaining( ) ) {
+            const int rounds = m->ammo_remaining( );
+            const int capacity = m->ammo_capacity( ammo->ammo->type );
+            const std::string level =
+                quantity_formatter::current_max_text( rounds, capacity, ammo->get_id(), false );
+            str += quantity_formatter::bracketed_quantity( level, false );
+        }
         print_colored_text( w_target, point( 1, text_y++ ), clr, clr, str );
     } else {
         // Weapon doesn't use ammunition

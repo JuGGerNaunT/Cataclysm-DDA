@@ -72,6 +72,7 @@
 #include "pimpl.h"
 #include "pocket_type.h"
 #include "proficiency.h"
+#include "quantity_formatter.h"
 #include "ranged.h"
 #include "recipe.h"
 #include "recipe_dictionary.h"
@@ -2849,8 +2850,13 @@ void item::tool_info( std::vector<iteminfo> &info, const iteminfo_query *parts, 
 
     insert_separation_line( info );
     if( !ammo_types().empty() && parts->test( iteminfo_parts::TOOL_CHARGES ) ) {
-        info.emplace_back( "TOOL", string_format( _( "<bold>Charges</bold>: %d" ),
-                           ammo_remaining( ) ) );
+        itype_id material = ammo_current();
+        if( material.is_null() ) {
+            material = quantity_formatter::charge_material( typeId() );
+        }
+        const int remaining = ammo_remaining( );
+        const std::string loaded = quantity_formatter::ammo_amount_text( material, remaining );
+        info.emplace_back( "TOOL", string_format( _( "<bold>Loaded</bold>: %s" ), loaded ) );
     }
 
     if( !magazine_integral() ) {
@@ -2875,17 +2881,11 @@ void item::tool_info( std::vector<iteminfo> &info, const iteminfo_query *parts, 
         }
     } else if( !ammo_types().empty() && parts->test( iteminfo_parts::TOOL_CAPACITY ) ) {
         for( const ammotype &at : ammo_types() ) {
-            info.emplace_back(
-                "TOOL",
-                "",
-                string_format(
-                    n_gettext(
-                        "Maximum <num> charge of %s.",
-                        "Maximum <num> charges of %s.",
-                        ammo_capacity( at ) ),
-                    at->name() ),
-                iteminfo::no_flags,
-                ammo_capacity( at ) );
+            const itype_id default_ammo = at->default_ammotype();
+            const int rounds = ammo_capacity( at );
+            const std::string capacity =
+                quantity_formatter::ammo_amount_text( default_ammo, rounds );
+            info.emplace_back( "TOOL", "", string_format( _( "Maximum %s." ), capacity ) );
         }
     }
 

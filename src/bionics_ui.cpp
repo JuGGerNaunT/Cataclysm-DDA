@@ -32,6 +32,7 @@
 #include "output.h"
 #include "pimpl.h"
 #include "point.h"
+#include "quantity_formatter.h"
 #include "string_formatter.h"
 #include "translation.h"
 #include "translations.h"
@@ -242,20 +243,23 @@ static void draw_bionics_titlebar( const catacurses::window &window, avatar *p,
                 fuel = *fuel_source->all_items_top().begin();
             }
             found_fuel = true;
-            fuel_string += fuel->tname() + ": " + colorize( std::to_string( fuel->charges ), c_green ) + " ";
+            const std::string amount = quantity_formatter::quantity_text( *fuel, fuel->charges );
+            fuel_string += fuel->tname() + ": " + colorize( amount, c_green ) + " ";
         }
     }
     for( const item *ups : p->get_cable_ups() ) {
         found_fuel = true;
         const item *fuel = &ups->first_ammo();
-        fuel_string += fuel->tname() + ": " + colorize( std::to_string( fuel->charges ), c_green ) + " ";
+        const std::string amount = quantity_formatter::quantity_text( *fuel, fuel->charges );
+        fuel_string += fuel->tname() + ": " + colorize( amount, c_green ) + " ";
     }
     for( vehicle *veh : p->get_cable_vehicle() ) {
         int64_t charges = veh->connected_battery_power_level( here ).first;
         if( charges > 0 ) {
             found_fuel = true;
-            fuel_string += item( itype_battery ).tname() + ": " + colorize( std::to_string( charges ),
-                           c_green ) + " ";
+            const std::string amount =
+                quantity_formatter::ammo_amount_text( itype_battery, charges );
+            fuel_string += item( itype_battery ).tname() + ": " + colorize( amount, c_green ) + " ";
         }
     }
 

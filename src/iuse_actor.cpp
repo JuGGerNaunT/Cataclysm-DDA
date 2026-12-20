@@ -77,6 +77,7 @@
 #include "pocket_type.h"
 #include "point.h"
 #include "projectile.h"
+#include "quantity_formatter.h"
 #include "recipe.h"
 #include "recipe_dictionary.h"
 #include "requirements.h"
@@ -1063,11 +1064,10 @@ std::optional<int> place_monster_iuse::use( Character *p, item_location &it, map
             // Don't load more than the default from the monster definition.
             ammo_item.charges = std::min( available, amdef.second );
             p->use_charges( amdef.first, ammo_item.charges );
+            const std::string loaded =
+                quantity_formatter::name_with_quantity( ammo_item, ammo_item.charges, true );
             //~ First %s is the ammo item (with plural form and count included), second is the monster name
-            p->add_msg_if_player( n_gettext( "You load %1$d x %2$s round into the %3$s.",
-                                             "You load %1$d x %2$s rounds into the %3$s.", ammo_item.charges ),
-                                  ammo_item.charges, ammo_item.type_name( ammo_item.charges ),
-                                  newmon.name() );
+            p->add_msg_if_player( _( "You load %1$s into the %2$s." ), loaded, newmon.name() );
             amdef.second = ammo_item.charges;
         }
     }

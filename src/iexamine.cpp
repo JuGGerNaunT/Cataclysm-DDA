@@ -11,6 +11,7 @@
 #include <memory>
 #include <set>
 #include <string>
+#include <string_view>
 #include <utility>
 
 #include "activity_actor_definitions.h"
@@ -78,11 +79,14 @@
 #include "pimpl.h"
 #include "player_activity.h"
 #include "point.h"
+#include "quantity_formatter.h"
 #include "recipe.h"
 #include "requirements.h"
 #include "rng.h"
 #include "sounds.h"
 #include "string_formatter.h"
+#include "string_input_popup.h"
+#include "try_parse_integer.h"
 #include "talker.h"  // IWYU pragma: keep
 #include "temp_crafting_inventory.h"
 #include "tileray.h"
@@ -1129,8 +1133,8 @@ void iexamine::vending( Character &you, const tripoint_bub_ms &examp )
     for( auto it = std::begin( vend_items ); it != std::end( vend_items ); ++it ) {
         // |# {name}|
         // 123      4
-        std::string suffix = it->count() > 1 ? string_format( " (%d)", it->count() ) : "";
-        item_map[it->tname() + suffix].push_back( it );
+        const std::string name = quantity_formatter::name_with_quantity( *it, it->count() );
+        item_map[name].push_back( it );
     }
 
     // Next, put pointers to the pairs in the map in a vector to allow indexing.
@@ -2798,10 +2802,13 @@ int iexamine::query_seed( const std::vector<seed_tuple> &seed_entries )
         const std::string &seed_name = std::get<1>( entry );
         int seed_count = std::get<2>( entry );
 
-        std::string format = seed_count > 0 ? "%s (%d)" : "%s";
+        std::string quantity;
+        if( seed_count > 1 ) {
+            const std::string count = stack_size_to_string( seed_count );
+            quantity = quantity_formatter::bracketed_quantity( count, false );
+        }
 
-        smenu.addentry( count++, true, MENU_AUTOASSIGN, format.c_str(),
-                        seed_name, seed_count );
+        smenu.addentry( count++, true, MENU_AUTOASSIGN, seed_name + quantity );
     }
 
     smenu.query();
@@ -3970,8 +3977,10 @@ void iexamine::fvat_empty( Character &you, const tripoint_bub_ms &examp )
         brew_type = brew.typeId();
         brew_nname = item::nname( brew_type );
         charges_on_ground = brew.charges;
-        add_msg( _( "This keg contains %s (%d), %0.f%% full." ),
-                 brew.tname(), brew.charges, brew.volume() * 100.0 / vat_volume );
+        const std::string held =
+            quantity_formatter::name_with_quantity( brew, brew.charges );
+        add_msg( _( "This keg contains %s, %0.f%% full." ),
+                 held, brew.volume() * 100.0 / vat_volume );
         enum options { ADD_BREW, REMOVE_BREW, START_FERMENT };
         uilist selectmenu;
         selectmenu.text = _( "Select an action" );
@@ -4017,8 +4026,10 @@ void iexamine::fvat_empty( Character &you, const tripoint_bub_ms &examp )
             }
         }
         add_msg( _( "Set %s in the vat." ), brew_nname );
-        add_msg( _( "The keg now contains %s (%d), %0.f%% full." ),
-                 brew.tname(), brew.charges, brew.volume() * 100.0 / vat_volume );
+        const std::string held =
+            quantity_formatter::name_with_quantity( brew, brew.charges );
+        add_msg( _( "The keg now contains %s, %0.f%% full." ),
+                 held, brew.volume() * 100.0 / vat_volume );
         here.i_clear( examp );
         //This is needed to bypass NOITEM
         here.add_item( examp, brew );
@@ -4210,8 +4221,10 @@ void iexamine::compost_empty( Character &you, const tripoint_bub_ms &examp )
         compost_type = compost.typeId();
         compost_nname = item::nname( compost_type );
         charges_on_ground = compost.charges;
-        add_msg( _( "This tank contains %s (%d), %0.f%% full." ),
-                 compost.tname(), compost.charges, compost.volume() * 100.0 / tank_volume );
+        const std::string held =
+            quantity_formatter::name_with_quantity( compost, compost.charges );
+        add_msg( _( "This tank contains %s, %0.f%% full." ),
+                 held, compost.volume() * 100.0 / tank_volume );
         enum options { ADD_COMPOST, REMOVE_COMPOST, START_FERMENT };
         uilist selectmenu;
         selectmenu.text = _( "Select an action" );
@@ -4257,8 +4270,10 @@ void iexamine::compost_empty( Character &you, const tripoint_bub_ms &examp )
             }
         }
         add_msg( _( "Set %s in the tank." ), compost_nname );
-        add_msg( _( "The tank now contains %s (%d), %0.f%% full." ),
-                 compost.tname(), compost.charges, compost.volume() * 100.0 / tank_volume );
+        const std::string held =
+            quantity_formatter::name_with_quantity( compost, compost.charges );
+        add_msg( _( "The tank now contains %s, %0.f%% full." ),
+                 held, compost.volume() * 100.0 / tank_volume );
         here.i_clear( examp );
         //This is needed to bypass NOITEM
         here.add_item( examp, compost );
@@ -4571,10 +4586,17 @@ void iexamine::keg( Character &you, const tripoint_bub_ms &examp )
             REFILL,
         };
         uilist selectmenu;
-        //~ $1 - furniture name, $2 - liquid name, $3 - liquid charges, $4 - liquid volume, $5 - liquid capacity
-        selectmenu.text = string_format( _( "%1$s with %2$s (%3$d)    %4$s / %5$s" ),
-                                         uppercase_first_letter( keg_name ), drink_tname, drink.charges,
-                                         vol_to_string( drink.volume(), true, true ), vol_to_string( keg_cap, true, true ) );
+        const std::string volume =
+            quantity_formatter::quantity_text( drink, drink.charges );
+        const std::string drink_amount =
+            quantity_formatter::bracketed_quantity( volume, false );
+        //~ $1 - furniture name, $2 - liquid name, $3 - liquid amount,
+        //~ $4 - liquid volume, $5 - liquid capacity
+        selectmenu.text = string_format( _( "%1$s with %2$s%3$s    %4$s / %5$s" ),
+                                         uppercase_first_letter( keg_name ),
+                                         drink_tname, drink_amount,
+                                         vol_to_string( drink.volume(), true, true ),
+                                         vol_to_string( keg_cap, true, true ) );
         selectmenu.addentry( DISPENSE, drink.made_of( phase_id::LIQUID ), MENU_AUTOASSIGN,
                              _( "Dispense or dump %s" ), drink_tname );
         selectmenu.addentry( HAVE_A_DRINK, drink.is_food() && drink.made_of( phase_id::LIQUID ),
@@ -4856,8 +4878,11 @@ void iexamine::tree_maple_tapped( Character &you, const tripoint_bub_ms &examp )
     selectmenu.addentry( REMOVE_TAP, true, MENU_AUTOASSIGN, _( "Remove tap" ) );
     selectmenu.addentry( ADD_CONTAINER, !container, MENU_AUTOASSIGN,
                          _( "Add a container to receive the %s" ), maple_sap_name );
-    selectmenu.addentry( HARVEST_SAP, has_sap, MENU_AUTOASSIGN, _( "Harvest current %s (%d)" ),
-                         maple_sap_name, charges );
+    const item sap( itype_maple_sap );
+    const std::string sap_volume = quantity_formatter::quantity_text( sap, charges );
+    const std::string sap_amount = quantity_formatter::bracketed_quantity( sap_volume, false );
+    selectmenu.addentry( HARVEST_SAP, has_sap, MENU_AUTOASSIGN, _( "Harvest current %s%s" ),
+                         maple_sap_name, sap_amount );
     selectmenu.addentry( REMOVE_CONTAINER, container, MENU_AUTOASSIGN, _( "Remove container" ) );
 
     selectmenu.text = _( "Select an action" );
@@ -5163,6 +5188,24 @@ std::vector<const itype *> furn_t::crafting_ammo_item_types() const
     return output;
 }
 
+static std::string furniture_reload_text( const itype_id &ammo, int max_amount, int available,
+        const std::string_view entered )
+{
+    const std::string max_text = quantity_formatter::count_with_amount( max_amount, ammo );
+    const std::string have_text = quantity_formatter::count_with_amount( available, ammo );
+    std::string ret = string_format( _( "Max: %s, you have: %s" ), max_text, have_text );
+    const item it( ammo );
+    if( it.is_measured_quantity() ) {
+        const ret_val<int> number = try_parse_integer<int>( entered, true );
+        ret += "\n" + std::string( _( "Entered:" ) );
+        if( !entered.empty() && number.success() ) {
+            const std::string amount = quantity_formatter::quantity_text( it, number.value() );
+            ret += quantity_formatter::bracketed_quantity( amount, false );
+        }
+    }
+    return ret;
+}
+
 static void reload_furniture( Character &you, const tripoint_bub_ms &examp, bool allow_unload )
 {
     map &here = get_map();
@@ -5194,8 +5237,10 @@ static void reload_furniture( Character &you, const tripoint_bub_ms &examp, bool
             amount_in_furn = amount_tmp;
         }
         if( allow_unload && amount_tmp > 0 ) {
-            if( you.query_yn( _( "The %1$s contains %2$d %3$s.  Unload?" ), f.name(), amount_in_furn,
-                              ammo_itypeID->nname( amount_in_furn ) ) ) {
+            const item loaded_ammo( ammo_itypeID );
+            const std::string loaded =
+                quantity_formatter::name_with_quantity( loaded_ammo, amount_in_furn, true );
+            if( you.query_yn( _( "The %1$s contains %2$s.  Unload?" ), f.name(), loaded ) ) {
 
                 if( !g->examine_ter_furn_faction_anger_check( examp ) ) {
                     return;
@@ -5253,8 +5298,20 @@ static void reload_furniture( Character &you, const tripoint_bub_ms &examp, bool
     const itype *opt_type = opt.ammo->type;
     const int max_amount = std::min( opt.qty(), max_reload_amount );
     int amount = max_amount;
-    query_int( amount, true, _( "Put how many of the %s into the %s?" ), opt_type->nname( max_amount ),
-               f.name() );
+    const itype_id reload_ammo = opt_type->get_id();
+    const int available = opt.ammo->count();
+    string_input_popup popup;
+    popup.title( string_format( _( "Put how many of the %s into the %s?" ),
+                                opt_type->nname( max_amount ),
+                                f.name() ) );
+    popup.text( std::to_string( amount ) ).only_digits( true );
+    popup.live_description( [&]( const std::string_view entered ) {
+        return furniture_reload_text( reload_ammo, max_amount, available, entered );
+    } );
+    const std::optional<int> entered_amount = popup.query_int();
+    if( !popup.canceled() && entered_amount ) {
+        amount = *entered_amount;
+    }
     if( amount <= 0 || amount > max_amount ) {
         return;
     }
@@ -5284,9 +5341,11 @@ static void reload_furniture( Character &you, const tripoint_bub_ms &examp, bool
 
     const int amount_in_furn_after_placing = count_charges_in_list( opt_type,
             here.i_at( examp ) );
-    //~ %1$s - furniture, %2$d - number, %3$s items.
-    add_msg( _( "The %1$s contains %2$d %3$s." ), f.name(), amount_in_furn_after_placing,
-             opt_type->nname( amount_in_furn_after_placing ) );
+    const item placed_ammo( opt_type );
+    const std::string placed = quantity_formatter::name_with_quantity(
+                                   placed_ammo, amount_in_furn_after_placing, true );
+    //~ %1$s - furniture, %2$s - item with its amount
+    add_msg( _( "The %1$s contains %2$s." ), f.name(), placed );
 
     add_msg( _( "You reload the %s." ), here.furnname( examp ) );
 
@@ -6396,8 +6455,13 @@ bool iexamine::smoker_prep( Character &you, const tripoint_bub_ms &examp )
 
     if( count_charges_in_list( charcoal->type, here.i_at( examp ) ) < char_charges ) {
         add_msg( _( "There is not enough charcoal in the rack to smoke this much food." ) );
-        add_msg( _( "You need at least %1$s pieces of charcoal, and the smoking rack has %2$s inside." ),
-                 char_charges, count_charges_in_list( charcoal->type, here.i_at( examp ) ) );
+        const int rack_charges = count_charges_in_list( charcoal->type, here.i_at( examp ) );
+        const std::string needed =
+            quantity_formatter::ammo_amount_text( itype_charcoal, char_charges );
+        const std::string inside =
+            quantity_formatter::ammo_amount_text( itype_charcoal, rack_charges );
+        add_msg( _( "You need at least %1$s, and the smoking rack has %2$s inside." ),
+                 needed, inside );
         return false;
     }
 
@@ -6658,8 +6722,8 @@ static void smoker_load_food( Character &you, const tripoint_bub_ms &examp,
 
         here.add_item( examp, copy );
         you.mod_moves( -you.item_handling_cost( copy ) );
-        add_msg( m_info, _( "You carefully place %1$d %2$s in the rack." ), copy.count(),
-                 copy.tname( copy.count() ) );
+        add_msg( m_info, _( "You carefully place %s in the rack." ),
+                 quantity_formatter::name_with_quantity( copy, copy.count(), true ) );
 
         vol -= copy.volume();
         if( !copy.count_by_charges() || original->charges == copy.charges ) {
@@ -6799,8 +6863,8 @@ static void mill_load_food( Character &you, const tripoint_bub_ms &examp,
     for( const item &m : moved ) {
         here.add_item( examp, m );
         you.mod_moves( -you.item_handling_cost( m ) );
-        add_msg( m_info, _( "You carefully place %1$d %2$s in the mill." ), m.count(),
-                 m.tname( m.count() ) );
+        add_msg( m_info, _( "You carefully place %s in the mill." ),
+                 quantity_formatter::name_with_quantity( m, m.count(), true ) );
     }
     you.invalidate_crafting_inventory();
 }
@@ -7071,11 +7135,12 @@ void iexamine::smoker_options( Character &you, const tripoint_bub_ms &examp )
     smenu.addentry( 0, true, 'i', _( "Inspect smoking rack" ) );
 
     if( !active ) {
+        const std::string extra_coal =
+            quantity_formatter::ammo_amount_text( itype_charcoal, need_charges - coal_charges );
         smenu.addentry_desc( 1, !empty && has_enough_coal, 'l',
                              empty ?  _( "Light up and smoke food… insert some food for smoking first" ) :
                              !has_enough_coal ? string_format(
-                                 _( "Light up and smoke food… need extra %d charges of charcoal" ),
-                                 need_charges - coal_charges ) :
+                                 _( "Light up and smoke food… need extra %s" ), extra_coal ) :
                              _( "Light up and smoke food" ),
                              _( "Light up the smoking rack and start smoking.  Smoking will take about 6 hours." ) );
         if( portable ) {
@@ -7101,14 +7166,18 @@ void iexamine::smoker_options( Character &you, const tripoint_bub_ms &examp )
             smenu.addentry( 4, f_check, 'e', _( "Remove food from smoking rack" ) );
         }
 
+        const std::string coal_per_liter =
+            quantity_formatter::ammo_amount_text( itype_charcoal, sm_rack::CHARCOAL_PER_LITER );
+        const std::string min_coal =
+            quantity_formatter::ammo_amount_text( itype_charcoal, sm_rack::MIN_CHARCOAL );
         smenu.addentry_desc( 3, has_coal_in_inventory && coal_charges < max_charges, 'r',
                              !has_coal_in_inventory ? _( "Reload with charcoal… you don't have any" ) :
                              ( coal_charges >= max_charges ? _( "Reload with charcoal… at maximum capacity" ) :
                                _( "Reload with charcoal" ) ),
                              string_format(
-                                 _( "You need %d charges of charcoal for %s %s of food.  Minimal amount of charcoal is %d charges." ),
-                                 sm_rack::CHARCOAL_PER_LITER, format_volume( 1_liter ), volume_units_long(),
-                                 sm_rack::MIN_CHARCOAL ) );
+                                 _( "You need %s for %s %s of food.  Minimal amount is %s." ),
+                                 coal_per_liter, format_volume( 1_liter ), volume_units_long(),
+                                 min_coal ) );
 
     } else {
         smenu.addentry_desc( 7, true, 'x',
@@ -7117,10 +7186,12 @@ void iexamine::smoker_options( Character &you, const tripoint_bub_ms &examp )
     }
 
     if( has_coal ) {
+        const std::string coal =
+            quantity_formatter::ammo_amount_text( itype_charcoal, coal_charges );
         smenu.addentry( 5, true, 'c',
-                        active ? string_format( _( "Rake out %d excess charges of charcoal from smoking rack" ),
-                                                coal_charges ) :
-                        string_format( _( "Remove %d charges of charcoal from smoking rack" ), coal_charges ) );
+                        active ?
+                        string_format( _( "Rake out %s of excess from smoking rack" ), coal ) :
+                        string_format( _( "Remove %s from smoking rack" ), coal ) );
     }
 
     smenu.query();

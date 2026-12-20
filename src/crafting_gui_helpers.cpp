@@ -28,6 +28,7 @@
 #include "itype.h"
 #include "localized_comparator.h"
 #include "output.h"
+#include "quantity_formatter.h"
 #include "recipe.h"
 #include "recipe_dictionary.h"
 #include "requirements.h"
@@ -510,14 +511,11 @@ std::vector<std::string> recipe_info(
     if( recp.has_byproducts() ) {
         oss << _( "Byproducts:\n" );
         for( const std::pair<const itype_id, int> &bp : recp.get_byproducts() ) {
-            const itype *t = item::find_type( bp.first );
-            int amount = bp.second * batch_size;
-            if( t->count_by_charges() ) {
-                oss << string_format( "> %s (%d)\n", t->nname( 1 ), amount );
-            } else {
-                oss << string_format( "> %d %s\n", amount,
-                                      t->nname( static_cast<unsigned int>( amount ) ) );
-            }
+            const int amount = bp.second * batch_size;
+            const item byproduct_item( bp.first );
+            const std::string byproduct =
+                quantity_formatter::name_with_quantity( byproduct_item, amount, true );
+            oss << string_format( "> %s\n", byproduct );
         }
     }
 
@@ -808,10 +806,15 @@ static void result_item_header( item &dummy_item, int quantity_per_batch,
                            "<bold>" + classification + ": </bold>" + display_name );
         dummy_item.charges /= total_quantity;
     } else {
-        std::string display_name = description.empty() ? dummy_item.display_name_colored( total_quantity ) :
-                                   description + ( total_quantity == 1 ? "" :
-                                           item::bracketed_quantity(
-                                               stack_size_to_string( total_quantity ), true ) );
+        std::string display_name;
+        if( description.empty() ) {
+            display_name = dummy_item.display_name_colored( total_quantity );
+        } else if( total_quantity == 1 ) {
+            display_name = description;
+        } else {
+            const std::string count = stack_size_to_string( total_quantity );
+            display_name = description + quantity_formatter::bracketed_quantity( count, true );
+        }
         info.emplace_back( "DESCRIPTION",
                            "<bold>" + classification + ": </bold>" + display_name );
     }

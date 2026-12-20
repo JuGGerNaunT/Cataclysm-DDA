@@ -66,6 +66,7 @@
 #include "pickup.h"
 #include "pimpl.h"
 #include "pocket_type.h"
+#include "quantity_formatter.h"
 #include "requirements.h"
 #include "ret_val.h"
 #include "string_formatter.h"
@@ -1714,7 +1715,9 @@ std::string Character::weapname_ammo() const
                     color = c_light_green;
                 }
             }
-            parts.emplace_back( colorize( string_format( "%i/%i", cur, max ), color ) );
+            const std::string count =
+                quantity_formatter::current_max_text( cur, max, itype_id::NULL_ID(), false );
+            parts.emplace_back( colorize( count, color ) );
         }
         if( parts.empty() ) {
             return std::string();
@@ -1726,7 +1729,8 @@ std::string Character::weapname_ammo() const
             }
             joined += parts[i];
         }
-        return "(" + joined + ")";
+        const std::string bracketed = quantity_formatter::bracketed_quantity( joined, false );
+        return bracketed.substr( 1 );
     }
     if( weapon.is_gun() ) {
         gun_mode current_mode = weapon.gun_current_mode();
@@ -1736,7 +1740,12 @@ std::string Character::weapname_ammo() const
 
         if( !no_mode && ( current_mode->uses_magazine() || current_mode->magazine_integral() ) ) {
             if( current_mode->uses_magazine() && !current_mode->magazine_current() ) {
-                mag_ammo = _( "(empty)" );
+                const std::string count =
+                    quantity_formatter::current_max_text( 0, 0, itype_id::NULL_ID(), false );
+                const std::string colored = colorize( count, c_light_red );
+                const std::string bracketed =
+                    quantity_formatter::bracketed_quantity( colored, false );
+                mag_ammo = bracketed.substr( 1 );
             } else {
                 int cur_ammo = current_mode->ammo_remaining( );
                 int max_ammo;
@@ -1759,8 +1768,13 @@ std::string Character::weapname_ammo() const
                 } else {
                     charges_color = c_light_green;
                 }
-                mag_ammo = string_format( "(%s)", colorize( string_format( "%i/%i", cur_ammo, max_ammo ),
-                                          charges_color ) );
+                const itype_id loaded = current_mode->ammo_current();
+                const std::string count =
+                    quantity_formatter::current_max_text( cur_ammo, max_ammo, loaded, false );
+                const std::string colored = colorize( count, charges_color );
+                const std::string bracketed =
+                    quantity_formatter::bracketed_quantity( colored, false );
+                mag_ammo = bracketed.substr( 1 );
             }
         }
 

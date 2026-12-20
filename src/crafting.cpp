@@ -76,6 +76,7 @@
 #include "pocket_type.h"
 #include "point.h"
 #include "proficiency.h"
+#include "quantity_formatter.h"
 #include "recipe.h"
 #include "recipe_dictionary.h"
 #include "requirements.h"
@@ -4228,21 +4229,21 @@ comp_selection<item_comp> Character::select_item_component( const std::vector<it
 
             switch( inv_source ) {
                 case inventory_source::MAP:
-                    text = _( "%s (%d/%d nearby)" );
+                    text = _( "%s [%s] nearby" );
                     kcal_values = map_inv.kcal_range( ingredient_type, filter, player_character );
                     available = item::count_by_charges( ingredient_type ) ?
                                 map_inv.charges_of( ingredient_type, INT_MAX, filter ) :
                                 map_inv.amount_of( ingredient_type, false, INT_MAX, filter );
                     break;
                 case inventory_source::SELF:
-                    text = _( "%s (%d/%d on person)" );
+                    text = _( "%s [%s] on person" );
                     kcal_values = player_character.kcal_range( ingredient_type, filter, player_character );
                     available = item::count_by_charges( ingredient_type ) ?
                                 player_character.charges_of( ingredient_type, INT_MAX, filter ) :
                                 player_character.amount_of( ingredient_type, false, INT_MAX, filter );
                     break;
                 case inventory_source::BOTH:
-                    text = _( "%s (%d/%d nearby & on person)" );
+                    text = _( "%s [%s] nearby & on person" );
                     kcal_values = map_inv.kcal_range( ingredient_type, filter, player_character );
                     const std::pair<int, int> kcal_values_tmp = player_character.kcal_range( ingredient_type, filter,
                             player_character );
@@ -4256,22 +4257,22 @@ comp_selection<item_comp> Character::select_item_component( const std::vector<it
                     break;
             }
 
+            const std::string portion =
+                quantity_formatter::portion_text( count, available, ingredient_type, false );
+            std::string entry = string_format( text, item::nname( ingredient_type ), portion );
             if( is_food && ingredient.is_food() ) {
-                text += kcal_values.first == kcal_values.second ? _( " %d kcal" ) : _( " %d-%d kcal" );
+                std::string suffix;
                 if( ingredient.has_flag( flag_RAW ) && remove_raw ) {
                     //Multiplier for RAW food digestion
                     kcal_values.first /= 0.75f;
                     kcal_values.second /= 0.75f;
-                    text += _( " <color_brown> (will be processed)</color>" );
+                    suffix = _( " <color_brown> (will be processed)</color>" );
                 }
+                entry += string_format( kcal_values.first == kcal_values.second ? _( " %d kcal" ) :
+                                        _( " %d-%d kcal" ), kcal_values.first * count,
+                                        kcal_values.second * count ) + suffix;
             }
-            return string_format( text,
-                                  item::nname( ingredient_type ),
-                                  count,
-                                  available,
-                                  kcal_values.first * count,
-                                  kcal_values.second * count
-                                );
+            return entry;
         };
         // Populate options with the names of the items
         for( auto &map_ha : map_has ) {
@@ -4587,9 +4588,13 @@ Character::select_tool_component( const std::vector<tool_comp> &tools, int batch
         uilist tmenu;
         for( tool_comp &map_ha : map_has ) {
             if( item::find_type( map_ha.type )->maximum_charges() > 1 ) {
-                std::string tmpStr = string_format( _( "%s (%d/%d charges nearby)" ),
-                                                    item::nname( map_ha.type ), calc_charges( map_ha, true ),
-                                                    map_inv.charges_of( map_ha.type ) );
+                const itype_id material = quantity_formatter::charge_material( map_ha.type );
+                const int needed = calc_charges( map_ha, true );
+                const int held = map_inv.charges_of( map_ha.type );
+                const std::string portion =
+                    quantity_formatter::portion_text( needed, held, material, true );
+                std::string tmpStr =
+                    string_format( _( "%s [%s] nearby" ), item::nname( map_ha.type ), portion );
                 tmenu.addentry( tmpStr );
             } else {
                 std::string tmpStr = item::nname( map_ha.type ) + _( " (nearby)" );
@@ -4598,9 +4603,14 @@ Character::select_tool_component( const std::vector<tool_comp> &tools, int batch
         }
         for( tool_comp &player_ha : player_has ) {
             if( item::find_type( player_ha.type )->maximum_charges() > 1 ) {
-                std::string tmpStr = string_format( _( "%s (%d/%d charges on person)" ),
-                                                    item::nname( player_ha.type ), calc_charges( player_ha, true ),
-                                                    charges_of( player_ha.type ) );
+                const itype_id material = quantity_formatter::charge_material( player_ha.type );
+                const int needed = calc_charges( player_ha, true );
+                const int held = charges_of( player_ha.type );
+                const std::string portion =
+                    quantity_formatter::portion_text( needed, held, material, true );
+                std::string tmpStr =
+                    string_format( _( "%s [%s] on person" ),
+                                   item::nname( player_ha.type ), portion );
                 tmenu.addentry( tmpStr );
             } else {
                 tmenu.addentry( item::nname( player_ha.type ) );
@@ -4608,9 +4618,14 @@ Character::select_tool_component( const std::vector<tool_comp> &tools, int batch
         }
         for( tool_comp &both_ha : both_has ) {
             if( item::find_type( both_ha.type )->maximum_charges() > 1 ) {
-                std::string tmpStr = string_format( _( "%s (%d/%d charges nearby or on person)" ),
-                                                    item::nname( both_ha.type ), calc_charges( both_ha, true ),
-                                                    charges_of( both_ha.type ) );
+                const itype_id material = quantity_formatter::charge_material( both_ha.type );
+                const int needed = calc_charges( both_ha, true );
+                const int held = charges_of( both_ha.type );
+                const std::string portion =
+                    quantity_formatter::portion_text( needed, held, material, true );
+                std::string tmpStr =
+                    string_format( _( "%s [%s] nearby or on person" ),
+                                   item::nname( both_ha.type ), portion );
                 tmenu.addentry( tmpStr );
             } else {
                 std::string tmpStr = item::nname( both_ha.type ) + _( " (at hand)" );
@@ -5218,9 +5233,9 @@ ret_val<void> Character::can_disassemble( const item &obj,
                 qty += it.charges;
             }
             if( obj.charges < qty ) {
-                const char *msg = n_gettext( "You need at least %d charge of %s.",
-                                             "You need at least %d charges of %s.", qty );
-                return ret_val<void>::make_failure( msg, qty, obj.tname() );
+                const std::string needed =
+                    quantity_formatter::name_with_quantity( obj, qty, true );
+                return ret_val<void>::make_failure( _( "You need at least %s." ), needed );
             }
         }
     }
@@ -5248,11 +5263,11 @@ ret_val<void> Character::can_disassemble( const item &obj,
                 return ret_val<void>::make_failure( _( "You need %s." ),
                                                     item::nname( tool_required.type ) );
             } else {
-                //~ %1$s: tool name, %2$d: needed charges
-                return ret_val<void>::make_failure( n_gettext( "You need a %1$s with %2$d charge.",
-                                                    "You need a %1$s with %2$d charges.", tool_required.count ),
-                                                    item::nname( tool_required.type ),
-                                                    tool_required.count );
+                const std::string needed = quantity_formatter::tool_charges_text(
+                                               tool_required.type, tool_required.count );
+                //~ %1$s: tool name, %2$s: needed amount
+                return ret_val<void>::make_failure( _( "You need a %1$s with %2$s." ),
+                                                    item::nname( tool_required.type ), needed );
             }
         }
     }
@@ -5670,30 +5685,32 @@ void Character::complete_disassemble( item_location &target, const recipe &dis )
 
     // Log how many of each component failed to be recovered
     for( std::pair<itype_id, int> destroyed : destroy_tally ) {
-        // Get name of item, pluralized for its quantity
-        const std::string it_name = item( destroyed.first ).type_name( destroyed.second );
+        const item component( destroyed.first );
+        const std::string it_name =
+            quantity_formatter::name_with_quantity( component, destroyed.second );
         if( this->is_avatar() ) {
-            //~ %1$d: quantity destroyed, %2$s: pluralized name of destroyed item
-            add_msg( m_bad, _( "You fail to recover %1$d %2$s." ), destroyed.second, it_name );
+            //~ %s: destroyed item with its quantity
+            add_msg( m_bad, _( "You fail to recover %s." ), it_name );
         } else {
-            //~ %1$s: NPC name, %2$d: quantity destroyed, %2$s: pluralized name of destroyed item
-            add_msg_if_player_sees( *this, m_bad, _( "%1$s fails to recover %2$d %3$s." ),
-                                    this->disp_name( true ), destroyed.second, it_name );
+            //~ %1$s: NPC name, %2$s: destroyed item with its quantity
+            add_msg_if_player_sees( *this, m_bad, _( "%1$s fails to recover %2$s." ),
+                                    this->disp_name( true ), it_name );
         }
     }
 
     // Log how many of each component were recovered successfully
     for( std::pair<itype_id, int> recovered : recover_tally ) {
-        // Get name of item, pluralized for its quantity
-        const std::string it_name = item( recovered.first ).type_name( recovered.second );
+        const item component( recovered.first );
+        const std::string it_name =
+            quantity_formatter::name_with_quantity( component, recovered.second );
         // Recovery successful; inform player
         if( this->is_avatar() ) {
-            //~ %1$d: quantity recovered, %2$s: pluralized name of recovered item
-            add_msg( m_good, _( "You recover %1$d %2$s." ), recovered.second, it_name );
+            //~ %s: recovered item with its quantity
+            add_msg( m_good, _( "You recover %s." ), it_name );
         } else {
-            //~ %1$s: NPC name, %2$d: quantity recovered, %2$s: pluralized name of recovered item
-            add_msg_if_player_sees( *this, m_good, _( "%1$s recovers %2$d %3$s." ),
-                                    this->disp_name( true ), recovered.second, it_name );
+            //~ %1$s: NPC name, %2$s: recovered item with its quantity
+            add_msg_if_player_sees( *this, m_good, _( "%1$s recovers %2$s." ),
+                                    this->disp_name( true ), it_name );
         }
     }
 

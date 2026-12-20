@@ -42,6 +42,7 @@
 #include "player_activity.h"
 #include "point.h"
 #include "popup.h"
+#include "quantity_formatter.h"
 #include "ret_val.h"
 #include "string_formatter.h"
 #include "translations.h"
@@ -59,14 +60,12 @@ static const zone_type_id zone_type_NO_AUTO_PICKUP( "NO_AUTO_PICKUP" );
 static void show_pickup_message( const PickupMap &mapPickup )
 {
     for( const auto &entry : mapPickup ) {
-        if( entry.second.first.invlet != 0 ) {
-            add_msg( _( "You pick up: %d %s [%c]" ), entry.second.second,
-                     entry.second.first.tname( entry.second.second ), entry.second.first.invlet );
-        } else if( entry.second.first.count_by_charges() ) {
-            add_msg( _( "You pick up: %s" ), entry.second.first.display_name( entry.second.second ) );
+        const auto &[picked, count] = entry.second;
+        const std::string name = quantity_formatter::name_with_quantity( picked, count );
+        if( picked.invlet != 0 ) {
+            add_msg( _( "You pick up: %s [%c]" ), name, picked.invlet );
         } else {
-            add_msg( _( "You pick up: %d %s" ), entry.second.second,
-                     entry.second.first.tname( entry.second.second ) );
+            add_msg( _( "You pick up: %s" ), name );
         }
     }
 }

@@ -36,6 +36,7 @@
 #include "localized_comparator.h"
 #include "output.h"
 #include "pocket_type.h"
+#include "quantity_formatter.h"
 #include "string_formatter.h"
 #include "temp_crafting_inventory.h"
 #include "translations.h"
@@ -213,11 +214,17 @@ bool tool_comp::by_charges() const
 std::string tool_comp::to_string( const int batch, const int ) const
 {
     if( by_charges() ) {
-        int charge_total = count * batch;
-        //~ %1$s: tool name, %2$d: charge requirement
-        return string_format( npgettext( "requirement", "%1$s [%2$d charge]", "%1$s [%2$d charges]",
-                                         charge_total ),
-                              item::tname( type, 1, tname::base_item_name ), charge_total );
+        const int charge_total = count * batch;
+        const itype_id material = quantity_formatter::charge_material( type );
+        std::string amount;
+        if( material == type ) {
+            const item tool( type );
+            amount = quantity_formatter::quantity_text( tool, charge_total );
+        } else {
+            amount = quantity_formatter::ammo_amount_text( material, charge_total );
+        }
+        const std::string name = item::tname( type, 1, tname::base_item_name );
+        return name + quantity_formatter::bracketed_quantity( amount, false );
     } else {
         return item::tname( type, std::abs( count ), tname::base_item_name );
     }
@@ -229,8 +236,8 @@ std::string item_comp::to_string( const int batch, const int avail ) const
     const item item_temp = item( type );
     const std::string name = item_temp.tname( 1, tname::base_item_name );
     if( avail < 0 ) {
-        return string_format( "%s%s", name,
-                              item::bracketed_quantity( item_temp.quantity_text( num_wanted ), false ) );
+        const std::string wanted = quantity_formatter::quantity_text( item_temp, num_wanted );
+        return name + quantity_formatter::bracketed_quantity( wanted, false );
     }
     std::string have;
     if( avail == item::INFINITE_CHARGES ) {
@@ -240,8 +247,9 @@ std::string item_comp::to_string( const int batch, const int avail ) const
     } else {
         have = type->item_measure_prefix( avail );
     }
-    return string_format( "%s%s", name, item::bracketed_quantity(
-                              string_format( "%s/%s", have, type->item_measure_prefix( num_wanted ) ), false ) );
+    const std::string wanted = type->item_measure_prefix( num_wanted );
+    const std::string progress = string_format( "%s/%s", have, wanted );
+    return name + quantity_formatter::bracketed_quantity( progress, false );
 }
 
 void quality_requirement::load( const JsonValue &value )

@@ -182,6 +182,7 @@
 #include "power_network.h"
 #include "profession.h"
 #include "proficiency.h"
+#include "quantity_formatter.h"
 #include "recipe.h"
 #include "recipe_dictionary.h"
 #include "regional_settings.h"
@@ -6732,9 +6733,11 @@ static void add_salvagables( uilist &menu,
         for( const auto &stack : stacks ) {
             const item &it = *stack.first;
 
-            //~ Name and number of items listed for cutting up
-            const std::string &msg = string_format( pgettext( "butchery menu", "Cut up %s (%d)" ),
-                                                    it.tname(), stack.second );
+            const std::string name =
+                quantity_formatter::name_with_quantity( it, stack.second );
+            const std::string &msg =
+                //~ Name and number of items listed for cutting up
+                string_format( pgettext( "butchery menu", "Cut up %s" ), name );
             menu.addentry_col( menu_index++, true, hotkey, msg,
                                to_string_clipped( time_duration::from_turns( salvage_iuse.time_to_cut_up( it ) / 100 ) ) );
             hotkey = std::nullopt;
@@ -6752,9 +6755,11 @@ static void add_disassemblables( uilist &menu,
         for( const auto &stack : stacks ) {
             const item &it = *stack.first;
 
-            //~ Name, number of items and time to complete disassembling
-            const std::string &msg = string_format( pgettext( "butchery menu", "Disassemble %s (%d)" ),
-                                                    it.tname(), stack.second );
+            const std::string name =
+                quantity_formatter::name_with_quantity( it, stack.second );
+            const std::string &msg =
+                //~ Name, number of items and time to complete disassembling
+                string_format( pgettext( "butchery menu", "Disassemble %s" ), name );
             recipe uncraft_recipe;
             if( it.typeId() == itype_disassembly ) {
                 uncraft_recipe = it.get_making();
@@ -8478,13 +8483,10 @@ point_rel_sm game::place_player( const tripoint_bub_ms &dest_loc, bool quick )
                     }
                 }
                 for( size_t i = 0; i < names.size(); ++i ) {
-                    names[i] = items[i].tname( counts[i] );
+                    names[i] = quantity_formatter::name_with_quantity( items[i], counts[i] );
                 }
                 int and_the_rest = 0;
                 for( size_t i = 0; i < names.size(); ++i ) {
-                    //~ number of items: "<number> <item>"
-                    std::string fmt = n_gettext( "%1$d %2$s", "%1$d %2$s", counts[i] );
-                    names[i] = string_format( fmt, counts[i], names[i] );
                     // Skip the first two.
                     if( i > 1 ) {
                         and_the_rest += counts[i];

@@ -106,6 +106,7 @@
 #include "point.h"
 #include "popup.h" // For play_game
 #include "proficiency.h"
+#include "quantity_formatter.h"
 #include "recipe.h"
 #include "recipe_dictionary.h"
 #include "requirements.h"
@@ -8186,9 +8187,29 @@ static bool heat_items( Character *p, item_location &it, bool liquid_items, bool
             const std::string volume = string_join( display_stat( "", used_volume.value(),
                                                     available_volume.value(),
                                                     to_string ), "" );
+            const item_location &fuel_tool = heater_data.loc;
+            const bool own = !heater_data.pseudo_flag && fuel_tool && fuel_tool->has_no_links();
+            const bool loaded_fuel = own && !fuel_tool->has_flag( flag_USE_UPS );
+            itype_id material = itype_battery;
+            if( loaded_fuel ) {
+                material = quantity_formatter::charge_material( fuel_tool->typeId() );
+            }
+            const auto fuel_text = [&material, &to_string]( int val ) -> std::string {
+                if( val != INT_MAX && !material.is_null() )
+                {
+                    const item fuel( material );
+                    if( fuel.is_measured_quantity() ) {
+                        return quantity_formatter::quantity_text( fuel, val );
+                    }
+                    if( material == itype_battery ) {
+                        return quantity_formatter::ammo_amount_text( material, val );
+                    }
+                }
+                return to_string( val );
+            };
             const std::string ammo = string_join( display_stat( "", required.ammo * heater_data.heating_effect,
                                                   heater_data.available_heater,
-                                                  to_string ), "" );
+                                                  fuel_text ), "" );
             using stats = inventory_selector::stats;
             return inventory_selector::convert_stats_to_header_stats( stats{{
                     {{ _( "Container" ), volume }},
@@ -8476,14 +8497,20 @@ std::optional<int> iuse::wash_items( Character *p, bool soft_items, bool hard_it
 
     if( !crafting_inv.has_charges( itype_water, required.water, is_liquid ) &&
         !crafting_inv.has_charges( itype_water_clean, required.water, is_liquid ) ) {
-        p->add_msg_if_player( _( "You need %1$i charges of water or clean water to wash these items." ),
-                              required.water );
+        const item water_item( itype_water );
+        const std::string water =
+            quantity_formatter::quantity_text( water_item, required.water );
+        p->add_msg_if_player( _( "You need %s of water or clean water to wash these items." ),
+                              water );
         return std::nullopt;
     } else if( !crafting_inv.has_charges( itype_soap, required.cleanser ) &&
                !crafting_inv.has_amount( itype_detergent, required.cleanser ) &&
                !crafting_inv.has_charges( itype_liquid_soap, required.cleanser, is_liquid ) ) {
-        p->add_msg_if_player( _( "You need %1$i charges of cleansing agent to wash these items." ),
-                              required.cleanser );
+        const item detergent( itype_detergent );
+        const std::string cleanser =
+            quantity_formatter::quantity_text( detergent, required.cleanser );
+        p->add_msg_if_player( _( "You need %s of cleansing agent to wash these items." ),
+                              cleanser );
         return std::nullopt;
     }
     const std::vector<Character *> helpers = p->get_crafting_helpers();

@@ -43,6 +43,7 @@
 #include "overmapbuffer.h"
 #include "pimpl.h"
 #include "point.h"
+#include "quantity_formatter.h"
 #include "sounds.h"
 #include "string_formatter.h"
 #include "timed_event.h"
@@ -443,11 +444,14 @@ void game::print_vehicle_info( const vehicle *veh, int veh_part, const catacurse
     }
 }
 
-static void add_visible_items_recursive( std::map<std::string, std::pair<int, nc_color>>
-        &item_names, const item &it )
+using visible_item_map = std::map<std::string, std::pair<const item *, std::pair<int, nc_color>>>;
+
+static void add_visible_items_recursive( visible_item_map &item_names, const item &it )
 {
-    ++item_names[it.tname()].first;
-    item_names[it.tname()].second = it.color_in_inventory();
+    std::pair<const item *, std::pair<int, nc_color>> &entry = item_names[it.tname()];
+    entry.first = &it;
+    entry.second.first += it.count_by_charges() ? it.charges : 1;
+    entry.second.second = it.color_in_inventory();
 
     for( const item *content : it.all_known_contents() ) {
         add_visible_items_recursive( item_names, *content );
@@ -470,7 +474,7 @@ void game::print_items_info( const tripoint_bub_ms &lp, const catacurses::window
                    _( "There's something there, but you can't see what it is." ) );
         return;
     } else {
-        std::map<std::string, std::pair<int, nc_color>> item_names;
+        visible_item_map item_names;
         // This should probably use a map_entity_stack!
         for( const item &it : here.i_at( lp ) ) {
             add_visible_items_recursive( item_names, it );
@@ -484,13 +488,11 @@ void game::print_items_info( const tripoint_bub_ms &lp, const catacurses::window
                 break;
             }
 
-            if( it->second.first > 1 ) {
-                trim_and_print( w_look, point( column, ++line ), max_width, it->second.second,
-                                pgettext( "%s is the name of the item.  %d is the quantity of that item.", "%s [%d]" ),
-                                it->first.c_str(), it->second.first );
-            } else {
-                trim_and_print( w_look, point( column, ++line ), max_width, it->second.second, it->first );
-            }
+            const item &sample = *it->second.first;
+            const std::string name =
+                quantity_formatter::name_with_quantity( sample, it->second.second.first );
+            trim_and_print( w_look, point( column, ++line ), max_width, it->second.second.second,
+                            name );
         }
     }
 }
