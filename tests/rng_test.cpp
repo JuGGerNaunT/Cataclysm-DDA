@@ -1,7 +1,8 @@
 #include <cmath>
-#include <cstdint>
+#include <cstddef>
 #include <functional>
 #include <optional>
+#include <ostream>
 #include <random>
 #include <vector>
 
@@ -90,7 +91,7 @@ TEST_CASE( "platform_rng_matches_the_standard_library", "[rng]" )
     } );
     rng_set_portable_mode( false );
     rng_set_engine_seed( 12345 );
-    // NOLINTNEXTLINE(cata-determinism)
+    // NOLINTNEXTLINE(cata-determinism,bugprone-random-generator-seed,cert-msc32-c,cert-msc51-cpp)
     cata_default_random_engine expected_engine( 12345 );
     std::uniform_int_distribution<int> expected_dist( 0, 99 );
     for( int i = 0; i < 10; ++i ) {
@@ -104,6 +105,7 @@ TEST_CASE( "portable_rng_gives_the_same_values_on_every_platform", "[rng]" )
     rng_set_engine_seed( 12345 );
 
     std::vector<int> ints;
+    ints.reserve( 22 );
     for( int i = 0; i < 5; ++i ) {
         ints.push_back( rng( 0, 99 ) );
     }

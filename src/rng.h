@@ -54,7 +54,7 @@ int rng_discrete( const std::vector<double> &weights );
 uint64_t rng_seeded_uint64( unsigned int seed, uint64_t lo, uint64_t hi );
 
 template<typename RandomIt>
-void rng_shuffle( RandomIt first, RandomIt last )
+void rng_shuffle( const RandomIt &first, const RandomIt &last )
 {
     if( !rng_is_portable_mode() ) {
         std::shuffle( first, last, rng_get_engine() );

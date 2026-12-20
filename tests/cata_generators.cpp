@@ -23,9 +23,8 @@ class RandomPointGenerator final :
         }
 
         bool next() override {
-            const int x = rng( low, high );
-            const int y = rng( low, high );
-            current_point = point( x, y );
+            current_point.x = rng( low, high );
+            current_point.y = rng( low, high );
             return true;
         }
     protected:
@@ -51,10 +50,9 @@ class RandomTripointGenerator final :
         }
 
         bool next() override {
-            const int x = rng( low, high );
-            const int y = rng( low, high );
-            const int z = rng( zlow, zhigh );
-            current_point = tripoint( x, y, z );
+            current_point.x = rng( low, high );
+            current_point.y = rng( low, high );
+            current_point.z = rng( zlow, zhigh );
             return true;
         }
     protected:
