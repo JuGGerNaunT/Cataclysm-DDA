@@ -178,7 +178,7 @@ void Character::handle_contents_changed( const std::vector<item_location> &conta
                 bool assigned = pocket->handle_liquid_or_spill( *this, loc );
                 // npc liquid handling dropped `loc`
                 if( !loc ) {
-                    continue;
+                    break;
                 }
                 // drop the container instead if canceled.
                 if( !assigned ) {

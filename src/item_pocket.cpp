@@ -836,6 +836,9 @@ bool item_pocket::handle_liquid_or_spill( Character &guy, const item_location &p
             if( !liquid_handler::handle_liquid( guy, handled_liquid, std::nullopt, 1 ) ) {
                 return false;
             }
+            if( !parent_container ) {
+                return true;
+            }
             iter = contents.begin(); // liquid handling takes care of source liquid
         } else {
             item i_copy( *iter );
