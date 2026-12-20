@@ -61,6 +61,7 @@
 #include "morale.h"
 #include "mtype.h"
 #include "mutation.h"
+#include "output.h"
 #include "overmapbuffer.h"
 #include "pickup.h"
 #include "pimpl.h"
