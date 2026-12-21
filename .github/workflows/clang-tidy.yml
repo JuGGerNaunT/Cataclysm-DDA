@@ -1,4 +1,4 @@
-name: Cpp static analyzer (clang)
+name: Code static analyzer (clang)
 
 on:
   push:

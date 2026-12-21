@@ -1,4 +1,4 @@
-name: Json style validator
+name: Code style validator (json)
 
 on: pull_request
 
