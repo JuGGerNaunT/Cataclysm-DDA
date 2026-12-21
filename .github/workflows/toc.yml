@@ -3,7 +3,7 @@ on:
     branches:
     - master
     paths:
-    - 'doc/'
+    - 'doc/**'
 name: TOC generator
 permissions:
   contents: read
