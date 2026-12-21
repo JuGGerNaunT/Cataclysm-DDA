@@ -1267,9 +1267,13 @@ size_t item_contents::num_item_stacks() const
 
 void item_contents::on_pickup( Character &guy, const item_location &parent_container )
 {
+    const bool located = static_cast<bool>( parent_container );
     for( item_pocket &pocket : contents ) {
         if( !pocket.is_type( pocket_type::MOD ) ) {
             pocket.on_pickup( guy, parent_container );
+            if( located && !parent_container ) {
+                return;
+            }
         }
     }
 }

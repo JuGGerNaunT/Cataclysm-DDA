@@ -467,7 +467,7 @@ item_location Character::i_add( item it, bool /* should_stack */, const item *av
     invalidate_leak_level_cache();
     item_location added = try_add( it, avoid, original_inventory_item, allow_wield,
                                    ignore_pkt_settings );
-    if( added == item_location::nowhere ) {
+    if( added.where() == item_location::type::invalid ) {
         if( !allow_wield || !wield( it ) ) {
             if( allow_drop ) {
                 return item_location( map_cursor( pos_abs() ), &get_map().add_item_or_charges( pos_bub(),
@@ -3212,7 +3212,10 @@ void Character::store( item_pocket *pocket, item &put, bool penalties, int base_
     mod_moves( -std::max( item_store_cost( put, null_item_reference(), penalties, base_cost ),
                           pocket->obtain_cost( put ) ) );
     ret_val<item *> result = pocket->insert_item( i_rem( &put ) );
+    const item_location stored( *this, result.value() );
     result.value()->on_pickup( *this );
-    craft_relocated( item_location( *this, result.value() ) );
+    if( stored ) {
+        craft_relocated( stored );
+    }
     calc_encumbrance();
 }
