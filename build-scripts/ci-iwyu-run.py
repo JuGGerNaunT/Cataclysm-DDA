@@ -208,7 +208,7 @@ def run_iwyu_on(iwyu_tool_path: str, files: list[Path]) -> int:
             break  # IWYU finished and closed the pipe
         fix_lines.append(line)
         line = line.strip()
-        if "#includes/fwd-decls are correct" not in line:
+        if "has correct #includes/fwd-decls" not in line:
             print(line)
             if line:
                 problem_lines.append(line)
