@@ -1,4 +1,4 @@
-name: "Experimental Release"
+name: "Build publisher"
 concurrency: release
 on:
   push:
