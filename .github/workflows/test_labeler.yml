@@ -2,7 +2,7 @@ name: Label applier (workflow)
 
 on:
   workflow_run:
-    workflows: ["Cpp style validator", "Json style validator", "Build and test validator (multi-platform)"]
+    workflows: ["Code style validator (cpp)", "Code style validator (json)", "Build and test validator (multi-platform)"]
     types: [completed]
 
 jobs:
@@ -16,10 +16,10 @@ jobs:
     - name: setLabel
       id: setLabel
       run: |
-        if [[ "${GITHUB_EVENT_WORKFLOW_RUN_NAME}" == "Cpp style validator" ]]; then
+        if [[ "${GITHUB_EVENT_WORKFLOW_RUN_NAME}" == "Code style validator (cpp)" ]]; then
           echo "label=astyled" >> $GITHUB_OUTPUT
         fi
-        if [[ "${GITHUB_EVENT_WORKFLOW_RUN_NAME}" == "Json style validator" ]]; then
+        if [[ "${GITHUB_EVENT_WORKFLOW_RUN_NAME}" == "Code style validator (json)" ]]; then
           echo "label=json-styled" >> $GITHUB_OUTPUT
         fi
         if [[ "${GITHUB_EVENT_WORKFLOW_RUN_NAME}" == "Build and test validator (multi-platform)" ]]; then

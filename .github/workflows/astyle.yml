@@ -1,4 +1,4 @@
-name: Cpp style validator
+name: Code style validator (cpp)
 
 on: pull_request
 
