@@ -65,7 +65,7 @@ jobs:
     - name: Setup msys2
       uses: msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e # v2.35.0
       with:
-        msystem: mingw64
+        msystem: ucrt64
         install: >-
           gettext
           make
