@@ -1,9 +1,6 @@
 name: Setup SDL3 stack
 description: Build or restore the SDL3 stack used by Linux CI jobs.
 inputs:
-  cache-key:
-    description: Cache key for the installed SDL3 prefix.
-    required: true
   prefix:
     description: Installation prefix for SDL3 and satellite libraries.
     required: true
@@ -27,12 +24,19 @@ runs:
             libegl-dev libgl-dev libgles-dev libvulkan-dev libpipewire-0.3-dev \
             libdbus-1-dev libibus-1.0-dev
 
+    - name: Get OS release for the cache key
+      id: os-release
+      shell: bash
+      run: |
+        . /etc/os-release
+        echo "name=${ID}-${VERSION_ID}" >> "$GITHUB_OUTPUT"
+
     - name: Restore SDL3 stack cache
       id: cache-sdl3
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
       with:
         path: ${{ inputs.prefix }}
-        key: ${{ inputs.cache-key }}
+        key: sdl3-stack-${{ hashFiles('.github/actions/setup-sdl3-stack/action.yml') }}-${{ steps.os-release.outputs.name }}
 
     - name: Build SDL3 stack from source
       if: steps.cache-sdl3.outputs.cache-hit != 'true'
