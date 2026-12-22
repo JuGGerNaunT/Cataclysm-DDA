@@ -69,7 +69,7 @@ jobs:
         persist-credentials: false
     - name: cache IWYU build
       id: iwyu-cache
-      uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
       with:
         path: iwyu-build
         key: iwyu-clang19-ubuntu2404-${{ steps.iwyu-checkout.outputs.commit }}
