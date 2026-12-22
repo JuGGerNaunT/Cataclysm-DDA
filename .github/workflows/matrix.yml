@@ -93,7 +93,7 @@ jobs:
     name: Compile shaders
     needs: [ skip-duplicates-code, skip-duplicates-data ]
     if: ${{ github.event_name != 'pull_request' || (github.event.pull_request.draft == false && (needs.skip-duplicates-code.outputs.should_skip_code != 'true' || needs.skip-duplicates-data.outputs.should_skip_data != 'true')) }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     steps:
     - name: checkout repository
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -161,7 +161,7 @@ jobs:
             extra_package: g++-9
 
           - compiler: clang++-22
-            os: ubuntu-26.04
+            os: ubuntu-latest
             cmake: 0
             tiles: 1
             sound: 0
@@ -175,7 +175,7 @@ jobs:
             ccache_key: linux-llvm-22-asan
 
           - compiler: g++-15
-            os: ubuntu-26.04
+            os: ubuntu-latest
             cmake: 0
             tiles: 0
             sound: 0
