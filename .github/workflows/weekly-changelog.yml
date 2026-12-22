@@ -19,7 +19,7 @@ jobs:
         with:
           persist-credentials: false
       - name: "Get current date"
-        uses: josStorer/get-current-time@060cae3fbd32c181c6841788189a601ac8df8389 # v2
+        uses: josStorer/get-current-time@6826799222c9d913068c04cb99e67f34dbf3caae # v2.1.3
         id: current-date
         with:
           format: 'YYYYMMDD'
@@ -36,7 +36,7 @@ jobs:
           echo "date=$( date +"%Y-%m-%d" -d $CURR_DATE )" >> $GITHUB_OUTPUT
           echo "old_date=$LAST_WEEK" >> $GITHUB_OUTPUT
       - name: Create Pull Request
-        uses: peter-evans/create-pull-request@c5a7806660adbe173f04e3e038b0ccdcd758773c # v6
+        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
         with:
           commit-message: Weekly Changelog ${{ steps.getting-changes.outputs.old_date }} to ${{ steps.getting-changes.outputs.date }}
           committer: David Seguin <davidseguin@live.ca>
