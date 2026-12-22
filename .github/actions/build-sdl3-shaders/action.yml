@@ -32,7 +32,7 @@ runs:
 
     - name: Setup SDL3 for shadercross link
       id: sdl
-      uses: libsdl-org/setup-sdl@4ebea449684c989388fe6bcea0460e300d13a5ae # main
+      uses: libsdl-org/setup-sdl@afd98199e97f9c2aa739474be7e0886d149a5e47 # main
       with:
         version: 3.4.10
         cmake-generator: Ninja
