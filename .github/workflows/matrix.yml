@@ -39,15 +39,15 @@ concurrency:
 # See also our publicized docs about compiler support: https://github.com/CleverRaven/Cataclysm-DDA/blob/master/doc/c++/COMPILER_SUPPORT.md
 #
 # At the time of writing (June 2025), the feature matrix for the above criteria looks like this:
-# | name                                 | OS       | compiler | newest/ oldest | tiles | sound | localize | cmake | backtrace | lto | sanitize | mods |
-# | ------------------------------------ | -------- | -------- | -------------- | ----- | ----- | -------- | ----- | --------- | --- | -------- | ---- |
-# | Basic Build and Test                 | ubuntu   | clang-14 | oldest (clang) |       |       | yes      |       |           |     |          | yes  |
-# | Clang 22, Ubuntu, Tiles, ASan        | ubuntu   | clang-22 | newest (clang) | yes   |       | yes      |       | yes       |     | address  |      |
-# | GCC 9, Curses, LTO                   | ubuntu   | gcc-9    | oldest   (gcc) |       |       | yes      |       | yes       | yes |          |      |
-# | GCC 15, Ubuntu, Curses               | ubuntu   | gcc-15   | newest   (gcc) |       |       | yes      |       |           |     |          |      |
-# | GCC 9, Ubuntu, Tiles, Sound, CMake   | ubuntu   | gcc-9    | oldest   (gcc) | yes   | yes   |          | yes   |           |     |          |      |
-# | macOS 15, Apple Clang 17             | macOS 15 | apple clang-17  |  N/A    | yes   | yes   | yes      |       |           |     |          |      |
-# | Windows (in msvc-full-features.yml)  | windows  | msvc     |     N/A        | yes   | yes   | yes      |       | yes?      |     |          |      |
+# | name                                     | OS       | compiler       | newest/ oldest | tiles | sound | localize | cmake | backtrace | lto | sanitize | mods |
+# | ---------------------------------------- | -------- | -------------- | -------------- | ----- | ----- | -------- | ----- | --------- | --- | -------- | ---- |
+# | Clang 14, Linux (Curses, mods)           | ubuntu   | clang-14       | oldest (clang) |       |       | yes      |       |           |     |          | yes  |
+# | Clang 22, Linux (Tiles, ASan)            | ubuntu   | clang-22       | newest (clang) | yes   |       | yes      |       | yes       |     | address  |      |
+# | GCC 9, Linux (Curses, LTO)               | ubuntu   | gcc-9          | oldest   (gcc) |       |       | yes      |       | yes       | yes |          |      |
+# | GCC 15, Linux (Curses)                   | ubuntu   | gcc-15         | newest   (gcc) |       |       | yes      |       |           |     |          |      |
+# | GCC 9, Linux (Tiles+Sound, CMake, UBSan) | ubuntu   | gcc-9          | oldest   (gcc) | yes   | yes   |          | yes   |           |     |          |      |
+# | Apple Clang 17, macOS (Tiles+Sound)      | macOS 15 | apple clang-17 | N/A            | yes   | yes   | yes      |       |           |     |          |      |
+# | Windows (in msvc-full-features.yml)      | windows  | msvc           | N/A            | yes   | yes   | yes      |       | yes?      |     |          |      |
 
 jobs:
   skip-duplicates-code:
@@ -122,7 +122,7 @@ jobs:
             archive-success: basic-build
             dont_skip_data_only_changes: 1
             mods: magiclysm|xedra_evolved
-            title: Basic Build and Test (Clang oldest supported, Ubuntu, Curses)
+            title: Clang 14, Linux (Curses, mods)
             ccache_limit: 4.5G
             ccache_key: linux-llvm-14
             extra_package: clang-14
@@ -135,11 +135,11 @@ jobs:
             tiles: 1
             sound: 1
             localize: 1
-            title: macOS 15, Apple Clang 17, Tiles, Sound
+            title: Apple Clang 17, macOS (Tiles+Sound)
             ccache_limit: 12G
             ccache_key: macos-llvm-17-sdl3
 
-          - title: Android x64 (build only)
+          - title: NDK Clang 19, Android (Tiles+Sound, no tests)
             os: ubuntu-latest
             android: arm64
 
@@ -155,7 +155,7 @@ jobs:
             native: linux64
             pch: 1
             cxxflags: -gsplit-dwarf
-            title: GCC 9, Curses, LTO
+            title: GCC 9, Linux (Curses, LTO)
             ccache_limit: 7.5G
             ccache_key: linux-gcc-9-lto
             extra_package: g++-9
@@ -170,7 +170,7 @@ jobs:
             pch: 1
             sanitize: address
             dont_skip_data_only_changes: 1
-            title: Clang 22, Ubuntu, Tiles, ASan
+            title: Clang 22, Linux (Tiles, ASan)
             ccache_limit: 6G
             ccache_key: linux-llvm-22-asan
 
@@ -182,7 +182,7 @@ jobs:
             localize: 1
             native: linux64
             pch: 1
-            title: GCC 15, Ubuntu, Curses
+            title: GCC 15, Linux (Curses)
             ccache_limit: 6.5G
             ccache_key: linux-gcc-15
             extra_package: g++-15
@@ -196,7 +196,7 @@ jobs:
             native: linux64
             sanitize: undefined
             pch: 1
-            title: GCC 9, Ubuntu, Tiles, Sound, CMake
+            title: GCC 9, Linux (Tiles+Sound, CMake, UBSan)
             ccache_limit: 1G
             ccache_key: linux-gcc-9-cmake
             extra_package: g++-9
@@ -232,7 +232,7 @@ jobs:
         CCACHE_NOCOMPRESS: true
         SKIP: >-
           ${{
-          ( github.event.pull_request.draft == true && matrix.title != 'Basic Build and Test (Clang oldest supported, Ubuntu, Curses)' ) ||
+          ( github.event.pull_request.draft == true && matrix.title != 'Clang 14, Linux (Curses, mods)' ) ||
           ( matrix.dont_skip_data_only_changes == 0 && needs.skip-duplicates-code.outputs.should_skip_code == 'true' ) ||
           ( matrix.dont_skip_data_only_changes != 0 && needs.skip-duplicates-data.outputs.should_skip_data == 'true' )
           }}
