@@ -6760,6 +6760,13 @@ int projected_window_height()
     return get_option<int>( "TERMINAL_Y" ) * fontheight;
 }
 
+#if defined(__ANDROID__)
+// Returns the terminal size to start from; WinCreate sizes the grid from the screen and the text size
+static point calculate_terminal_size()
+{
+    return point( EVEN_MINIMUM_TERM_WIDTH, EVEN_MINIMUM_TERM_HEIGHT );
+}
+#else
 // Measures scaling factor for high-dpi displays
 static std::pair<float, float> get_display_scale( int display_index )
 {
@@ -6782,17 +6789,10 @@ static std::pair<float, float> get_display_scale( int display_index )
     return std::make_pair( scale_w, scale_h );
 }
 
-static void init_term_size_and_scaling_factor()
+// Returns the terminal size from the options, limited to the display and adjusted to the scaling factor
+static point calculate_terminal_size()
 {
-    scaling_factor = 1;
-#if defined(__ANDROID__)
-    // WinCreate sizes the grid from the screen and the text size; start from the minimum
-    point terminal( EVEN_MINIMUM_TERM_WIDTH, EVEN_MINIMUM_TERM_HEIGHT );
-#else
     point terminal( get_option<int>( "TERMINAL_X" ), get_option<int>( "TERMINAL_Y" ) );
-#endif
-
-#if !defined(__ANDROID__)
 
     if( get_option<std::string>( "SCALING_FACTOR" ) == "2" ) {
         scaling_factor = 2;
@@ -6877,7 +6877,14 @@ static void init_term_size_and_scaling_factor()
         get_options().save();
     }
 
-#endif //__ANDROID__
+    return terminal;
+}
+#endif
+
+static void init_term_size_and_scaling_factor()
+{
+    scaling_factor = 1;
+    const point terminal = calculate_terminal_size();
 
     TERMINAL_WIDTH = terminal.x / scaling_factor;
     TERMINAL_HEIGHT = terminal.y / scaling_factor;
