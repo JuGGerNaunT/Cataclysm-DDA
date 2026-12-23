@@ -46,7 +46,7 @@ concurrency:
 # | GCC 9, Linux (Curses, LTO)               | ubuntu   | gcc-9          | oldest   (gcc) |       |       | yes      |       | yes       | yes |          |      |
 # | GCC 15, Linux (Curses)                   | ubuntu   | gcc-15         | newest   (gcc) |       |       | yes      |       |           |     |          |      |
 # | GCC 9, Linux (Tiles+Sound, CMake, UBSan) | ubuntu   | gcc-9          | oldest   (gcc) | yes   | yes   |          | yes   |           |     |          |      |
-# | Apple Clang 21, macOS (Tiles+Sound)      | macOS 26 | apple clang-21 | N/A            | yes   | yes   | yes      |       |           |     |          |      |
+# | Apple Clang 17, macOS (Tiles+Sound)      | macOS 15 | apple clang-17 | N/A            | yes   | yes   | yes      |       |           |     |          |      |
 # | Windows (in msvc-full-features.yml)      | windows  | msvc           | N/A            | yes   | yes   | yes      |       | yes?      |     |          |      |
 
 jobs:
@@ -128,16 +128,16 @@ jobs:
             extra_package: clang-14
 
           - compiler: clang++
-            os: macos-26
+            os: macos-15
             cmake: 0
             native: osx
             pch: 0
             tiles: 1
             sound: 1
             localize: 1
-            title: Apple Clang 21, macOS (Tiles+Sound)
+            title: Apple Clang 17, macOS (Tiles+Sound)
             ccache_limit: 12G
-            ccache_key: macos-llvm-21-sdl3
+            ccache_key: macos-llvm-17-sdl3
 
           - title: NDK Clang 19, Android (Tiles+Sound, no tests)
             os: ubuntu-latest
