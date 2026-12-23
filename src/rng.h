@@ -23,29 +23,69 @@ class time_duration;
 template<typename Tripoint>
 class tripoint_range;
 
+using cata_default_random_engine = std::minstd_rand0;
+
+// Owns the global random engine.
+class Random
+{
+    public:
+        // Portable mode gives the same results for a seed on every platform.
+        // Off by default: the standard library distributions are used.
+        static void set_portable_mode( bool portable );
+        static void set_seed( unsigned int seed );
+        static unsigned int bits();
+        static int uniform_int( int lo, int hi );
+        static double uniform_real( double lo, double hi );
+        static double normal( double mean, double stddev );
+        static double exponential( double lambda );
+        static double chi_squared( double trial_num );
+        static int poisson( double mean );
+        static int binomial( int trials, double probability );
+        static int discrete( const std::vector<double> &weights );
+
+        template<typename RandomIt>
+        static void shuffle( const RandomIt &first, const RandomIt &last ) {
+            if( !is_portable_mode() ) {
+                std::shuffle( first, last, engine() );
+                return;
+            }
+            const int count = static_cast<int>( last - first );
+            for( int i = count - 1; i > 0; --i ) {
+                std::iter_swap( first + i, first + uniform_int( 0, i ) );
+            }
+        }
+
+        // Remembers the engine state, so that the same values can be generated again.
+        class snapshot
+        {
+            public:
+                snapshot() : saved( engine() ) {}
+                void restore() const {
+                    engine() = saved;
+                }
+            private:
+                cata_default_random_engine saved;
+        };
+
+    private:
+        static bool is_portable_mode();
+        static cata_default_random_engine &engine();
+};
+
 // All PRNG functions use an engine, see the C++11 <random> header
 // By default, that engine is seeded by time on first call to such a function.
 // If this function is called with a non-zero seed then the engine will be
 // seeded (or re-seeded) with the given seed.
 void rng_set_engine_seed( unsigned int seed );
 
-using cata_default_random_engine = std::minstd_rand0;
-cata_default_random_engine::result_type rng_get_first_seed();
-cata_default_random_engine &rng_get_engine();
-
-// Chooses how random values are derived from the engine.
-// false (default): the standard library distributions are used. Their algorithms
-// differ between standard library implementations, so the same seed gives
-// different results on different platforms.
-// true: Cataclysm's own distribution algorithms are used, so the same seed gives
-// the same results on every platform. Used by the tests to make failures reproducible.
-void rng_set_portable_mode( bool portable );
-bool rng_is_portable_mode();
-
+// Random value over the whole unsigned int range.
 unsigned int rng_bits();
 
+// Random integer in [lo, hi].
 int rng( int lo, int hi );
+// Poisson distributed value with the given mean.
 int rng_poisson( double mean );
+// Number of successes in the given number of trials.
 int rng_binomial( int trials, double probability );
 // Returns an index into weights, chosen with probability proportional to its weight.
 int rng_discrete( const std::vector<double> &weights );
@@ -53,20 +93,16 @@ int rng_discrete( const std::vector<double> &weights );
 // The same seed always gives the same value.
 uint64_t rng_seeded_uint64( unsigned int seed, uint64_t lo, uint64_t hi );
 
+// Shuffles the range [first, last).
 template<typename RandomIt>
 void rng_shuffle( const RandomIt &first, const RandomIt &last )
 {
-    if( !rng_is_portable_mode() ) {
-        std::shuffle( first, last, rng_get_engine() );
-        return;
-    }
-    const int count = static_cast<int>( last - first );
-    for( int i = count - 1; i > 0; --i ) {
-        std::iter_swap( first + i, first + rng( 0, i ) );
-    }
+    Random::shuffle( first, last );
 }
+// Random real number between lo and hi.
 double rng_float( double lo, double hi );
 
+// Same as above, for quantities with units.
 template<typename U>
 units::quantity<double, U> rng_float( units::quantity<double, U> lo,
                                       units::quantity<double, U> hi )
@@ -74,20 +110,27 @@ units::quantity<double, U> rng_float( units::quantity<double, U> lo,
     return { rng_float( lo.value(), hi.value() ), U{} };
 }
 
+// Random angle in a full circle.
 units::angle random_direction();
 
+// True with a probability of 1 / chance; always true if chance <= 1.
 bool one_in( int chance );
+// Same as one_in, with the duration in turns as the chance.
 bool one_turn_in( const time_duration &duration );
+// True with a probability of x / y.
 bool x_in_y( double x, double y );
+// Sum of rolling `number` dice with `sides` sides each.
 int dice( int number, int sides );
 
 // Returns x + x_in_y( x-int(x), 1 )
 int roll_remainder( double value );
+// Same as above, for float.
 inline int roll_remainder( float value )
 {
     return roll_remainder( static_cast<double>( value ) );
 }
 
+// DJB2 hash of a string, used for world seeding.
 int djb2_hash( const unsigned char *input );
 
 // Generates a deterministic sequence of uniform ints.
@@ -99,26 +142,34 @@ int djb2_hash( const unsigned char *input );
 // @returns deterministic vector of uniform ints
 std::vector<int> rng_sequence( size_t count, int lo, int hi, int seed = 42 );
 
+// Normally distributed value centered between lo and hi, clamped to them.
 double rng_normal( double lo, double hi );
 
+// Same as above, with lo = 0.
 inline double rng_normal( double hi )
 {
     return rng_normal( 0.0, hi );
 }
 
+// Chance that a normal roll is at least `difficulty`.
 float normal_roll_chance( float center, float stddev, float difficulty );
 
+// Normally distributed value.
 double normal_roll( double mean, double stddev );
 
+// Chi-squared value with `trial_num` degrees of freedom.
 double chi_squared_roll( double trial_num );
 
+// Exponentially distributed value with the given minimum and mean.
 double rng_exponential( double min, double mean );
 
+// Same as above, with a minimum of 0.
 inline double rng_exponential( double mean )
 {
     return rng_exponential( 0.0, mean );
 }
 
+// Exponentially distributed value with rate `lambda`.
 double exponential_roll( double lambda );
 
 // Return a random string of [A-Za-z] characters of the given length
@@ -207,6 +258,7 @@ inline std::enable_if_t < !is_std_array<C>::value,
     std::advance( iter, rng( 0, container.size() - 1 ) );
     return *iter;
 }
+// Same as above, for a std::array, which is never empty.
 template<typename V, std::size_t N>
 inline const V &random_entry_ref( const std::array<V, N> &container )
 {
@@ -237,6 +289,7 @@ std::optional<tripoint_bub_ms> random_point( const tripoint_range<tripoint_bub_m
 /// Same as other random_point with a range enclosing all valid points of the map.
 std::optional<tripoint_bub_ms> random_point( const map &m,
         const std::function<bool( const tripoint_bub_ms & )> &predicate );
+/// Same as random_point, limited to the specified Z level.
 std::optional<tripoint_bub_ms> random_point_on_level( const map &m, int z,
         const std::function<bool( const tripoint_bub_ms & )> &predicate );
 

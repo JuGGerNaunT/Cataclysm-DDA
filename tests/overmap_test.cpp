@@ -1046,8 +1046,7 @@ TEST_CASE( "overmap_generation_is_deterministic", "[overmap]" )
     // engine starts from the same state.  Catches stale distribution cache
     // bugs and any other hidden nondeterminism in the generation pipeline.
 
-    // NOLINTNEXTLINE(cata-determinism)
-    const cata_default_random_engine saved_engine = rng_get_engine();
+    const Random::snapshot saved_state;
 
     map &main_map = get_map();
     const point_abs_om origin = project_to<coords::om>( main_map.get_abs_sub().xy() );
@@ -1060,7 +1059,7 @@ TEST_CASE( "overmap_generation_is_deterministic", "[overmap]" )
 
     for( int run = 0; run < runs; ++run ) {
         overmap_buffer.clear();
-        rng_get_engine() = saved_engine;
+        saved_state.restore();
 
         // Touch all overmaps in the cluster to trigger generation.
         for( const point_abs_om &om : cluster ) {

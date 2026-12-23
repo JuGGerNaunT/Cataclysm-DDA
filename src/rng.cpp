@@ -310,20 +310,88 @@ class portable_rng
 
 } // namespace
 
-void rng_set_portable_mode( bool portable )
+cata_default_random_engine &Random::engine()
+{
+    // NOLINTNEXTLINE(cata-determinism)
+    static cata_default_random_engine eng(
+        std::chrono::high_resolution_clock::now().time_since_epoch().count() );
+    return eng;
+}
+
+void Random::set_seed( unsigned int seed )
+{
+    if( seed != 0 ) {
+        engine().seed( seed );
+    }
+}
+
+unsigned int Random::bits()
+{
+    return portable_mode ? portable_rng::uint_bits( engine() ) :
+           platform_rng::uint_bits( engine() );
+}
+
+int Random::uniform_int( int lo, int hi )
+{
+    return portable_mode ? portable_rng::uniform_int( engine(), lo, hi ) :
+           platform_rng::uniform_int( engine(), lo, hi );
+}
+
+double Random::uniform_real( double lo, double hi )
+{
+    return portable_mode ? portable_rng::uniform_real( engine(), lo, hi ) :
+           platform_rng::uniform_real( engine(), lo, hi );
+}
+
+double Random::normal( double mean, double stddev )
+{
+    return portable_mode ? portable_rng::normal( engine(), mean, stddev ) :
+           platform_rng::normal( engine(), mean, stddev );
+}
+
+double Random::exponential( double lambda )
+{
+    return portable_mode ? portable_rng::exponential( engine(), lambda ) :
+           platform_rng::exponential( engine(), lambda );
+}
+
+double Random::chi_squared( double trial_num )
+{
+    return portable_mode ? portable_rng::chi_squared( engine(), trial_num ) :
+           platform_rng::chi_squared( engine(), trial_num );
+}
+
+int Random::poisson( double mean )
+{
+    return portable_mode ? portable_rng::poisson( engine(), mean ) :
+           platform_rng::poisson( engine(), mean );
+}
+
+int Random::binomial( int trials, double probability )
+{
+    return portable_mode ? portable_rng::binomial( engine(), trials, probability ) :
+           platform_rng::binomial( engine(), trials, probability );
+}
+
+int Random::discrete( const std::vector<double> &weights )
+{
+    return portable_mode ? portable_rng::discrete( engine(), weights ) :
+           platform_rng::discrete( engine(), weights );
+}
+
+void Random::set_portable_mode( bool portable )
 {
     portable_mode = portable;
 }
 
-bool rng_is_portable_mode()
+bool Random::is_portable_mode()
 {
     return portable_mode;
 }
 
 unsigned int rng_bits()
 {
-    cata_default_random_engine &eng = rng_get_engine();
-    return portable_mode ? portable_rng::uint_bits( eng ) : platform_rng::uint_bits( eng );
+    return Random::bits();
 }
 
 int rng( int lo, int hi )
@@ -331,9 +399,7 @@ int rng( int lo, int hi )
     if( lo > hi ) {
         std::swap( lo, hi );
     }
-    cata_default_random_engine &eng = rng_get_engine();
-    return portable_mode ? portable_rng::uniform_int( eng, lo, hi ) :
-           platform_rng::uniform_int( eng, lo, hi );
+    return Random::uniform_int( lo, hi );
 }
 
 double rng_float( double lo, double hi )
@@ -342,9 +408,7 @@ double rng_float( double lo, double hi )
         std::swap( lo, hi );
     }
     if( std::isfinite( lo ) && std::isfinite( hi ) ) {
-        cata_default_random_engine &eng = rng_get_engine();
-        return portable_mode ? portable_rng::uniform_real( eng, lo, hi ) :
-               platform_rng::uniform_real( eng, lo, hi );
+        return Random::uniform_real( lo, hi );
     }
     debugmsg( "rng_float called with nan/inf" );
     return 0;
@@ -352,22 +416,17 @@ double rng_float( double lo, double hi )
 
 int rng_poisson( double mean )
 {
-    cata_default_random_engine &eng = rng_get_engine();
-    return portable_mode ? portable_rng::poisson( eng, mean ) : platform_rng::poisson( eng, mean );
+    return Random::poisson( mean );
 }
 
 int rng_binomial( int trials, double probability )
 {
-    cata_default_random_engine &eng = rng_get_engine();
-    return portable_mode ? portable_rng::binomial( eng, trials, probability ) :
-           platform_rng::binomial( eng, trials, probability );
+    return Random::binomial( trials, probability );
 }
 
 int rng_discrete( const std::vector<double> &weights )
 {
-    cata_default_random_engine &eng = rng_get_engine();
-    return portable_mode ? portable_rng::discrete( eng, weights ) :
-           platform_rng::discrete( eng, weights );
+    return Random::discrete( weights );
 }
 
 uint64_t rng_seeded_uint64( unsigned int seed, uint64_t lo, uint64_t hi )
@@ -419,23 +478,17 @@ float normal_roll_chance( float center, float stddev, float difficulty )
 
 double normal_roll( double mean, double stddev )
 {
-    cata_default_random_engine &eng = rng_get_engine();
-    return portable_mode ? portable_rng::normal( eng, mean, stddev ) :
-           platform_rng::normal( eng, mean, stddev );
+    return Random::normal( mean, stddev );
 }
 
 double exponential_roll( double lambda )
 {
-    cata_default_random_engine &eng = rng_get_engine();
-    return portable_mode ? portable_rng::exponential( eng, lambda ) :
-           platform_rng::exponential( eng, lambda );
+    return Random::exponential( lambda );
 }
 
 double chi_squared_roll( double trial_num )
 {
-    cata_default_random_engine &eng = rng_get_engine();
-    return portable_mode ? portable_rng::chi_squared( eng, trial_num ) :
-           platform_rng::chi_squared( eng, trial_num );
+    return Random::chi_squared( trial_num );
 }
 
 double rng_exponential( double min, double mean )
@@ -531,25 +584,9 @@ double rng_normal( double lo, double hi )
     return clamp( val, lo, hi );
 }
 
-cata_default_random_engine::result_type rng_get_first_seed()
-{
-    using rep = std::chrono::high_resolution_clock::rep;
-    static rep seed = std::chrono::high_resolution_clock::now().time_since_epoch().count();
-    return static_cast<cata_default_random_engine::result_type>( seed );
-}
-
-cata_default_random_engine &rng_get_engine()
-{
-    // NOLINTNEXTLINE(cata-determinism)
-    static cata_default_random_engine eng( rng_get_first_seed() );
-    return eng;
-}
-
 void rng_set_engine_seed( unsigned int seed )
 {
-    if( seed != 0 ) {
-        rng_get_engine().seed( seed );
-    }
+    Random::set_seed( seed );
 }
 
 std::string random_string( size_t length )

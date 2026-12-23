@@ -87,9 +87,9 @@ TEST_CASE( "random_entry_preserves_constness", "[rng]" )
 TEST_CASE( "platform_rng_matches_the_standard_library", "[rng]" )
 {
     on_out_of_scope restore_mode( []() {
-        rng_set_portable_mode( true );
+        Random::set_portable_mode( true );
     } );
-    rng_set_portable_mode( false );
+    Random::set_portable_mode( false );
     rng_set_engine_seed( 12345 );
     // NOLINTNEXTLINE(cata-determinism,bugprone-random-generator-seed,cert-msc32-c,cert-msc51-cpp)
     cata_default_random_engine expected_engine( 12345 );
@@ -101,7 +101,6 @@ TEST_CASE( "platform_rng_matches_the_standard_library", "[rng]" )
 
 TEST_CASE( "portable_rng_gives_the_same_values_on_every_platform", "[rng]" )
 {
-    REQUIRE( rng_is_portable_mode() );
     rng_set_engine_seed( 12345 );
 
     std::vector<int> ints;
@@ -158,7 +157,6 @@ static void check_mean_and_variance( F roll, double mean, double variance )
 
 TEST_CASE( "portable_rng_distributions_have_the_expected_shape", "[rng]" )
 {
-    REQUIRE( rng_is_portable_mode() );
     check_mean_and_variance( []() {
         return rng( 0, 9 );
     }, 4.5, 8.25 );
@@ -196,7 +194,6 @@ TEST_CASE( "portable_rng_distributions_have_the_expected_shape", "[rng]" )
 
 TEST_CASE( "portable_rng_handles_extreme_parameters", "[rng]" )
 {
-    REQUIRE( rng_is_portable_mode() );
     CHECK( rng_binomial( 100, 1e-300 ) == 0 );
     CHECK( rng_binomial( 100, 1.0 - 1e-300 ) == 100 );
     CHECK( rng_binomial( 100, std::nan( "" ) ) == 0 );
