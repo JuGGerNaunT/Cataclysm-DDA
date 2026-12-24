@@ -16,10 +16,12 @@ class map_cursor : public visitable
     private:
         tripoint_abs_ms pos_abs_;
         tripoint_bub_ms pos_bub_;
+        bool only_accessible_;
 
     public:
         explicit map_cursor( const tripoint_bub_ms &pos );
         explicit map_cursor( map *here, const tripoint_bub_ms &pos );
+        explicit map_cursor( map *here, const tripoint_bub_ms &pos, bool only_accessible );
         // Marginally faster than the previous operation if you have the absolute coordinates at hand.
         explicit map_cursor( const tripoint_abs_ms &pos );
         tripoint_bub_ms pos_bub() const;
