@@ -21,6 +21,7 @@
 #include "player_helpers.h"
 #include "point.h"
 #include "pocket_type.h"
+#include "quantity_formatter.h"
 #include "ret_val.h"
 #include "type_id.h"
 
@@ -338,8 +339,10 @@ TEST_CASE( "inventory_row_quantity", "[inventory][ui][quantity]" )
         const item_location first = place( item( itype_flour ) );
         const item_location second = place( item( itype_flour ) );
         const std::string name = remove_color_tags( first->tname( 1 ) );
-        CHECK( row_text( { first } ) == name + " [" + first->quantity_text( 1 ) + "]" );
-        CHECK( row_text( { first, second } ) == name + " [" + first->quantity_text( 2 ) + "]" );
+        const std::string one = quantity_formatter::quantity_text( *first, 1 );
+        const std::string two = quantity_formatter::quantity_text( *first, 2 );
+        CHECK( row_text( { first } ) == name + " [" + one + "]" );
+        CHECK( row_text( { first, second } ) == name + " [" + two + "]" );
     }
 
     SECTION( "charge items" ) {
@@ -347,8 +350,10 @@ TEST_CASE( "inventory_row_quantity", "[inventory][ui][quantity]" )
         charcoal.charges = 100;
         const item_location loc = place( charcoal );
         const std::string name = remove_color_tags( loc->tname( 1 ) );
-        CHECK( row_text( { loc } ) == name + " [" + loc->quantity_text( 100 ) + "]" );
-        CHECK( row_text( { loc, loc } ) == name + " [" + loc->quantity_text( 200 ) + "]" );
+        const std::string one = quantity_formatter::quantity_text( *loc, 100 );
+        const std::string two = quantity_formatter::quantity_text( *loc, 200 );
+        CHECK( row_text( { loc } ) == name + " [" + one + "]" );
+        CHECK( row_text( { loc, loc } ) == name + " [" + two + "]" );
     }
 
     SECTION( "stacked magazines keep their ammo and count" ) {

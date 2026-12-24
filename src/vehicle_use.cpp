@@ -45,6 +45,7 @@
 #include "overmapbuffer.h"
 #include "player_activity.h"
 #include "pocket_type.h"
+#include "quantity_formatter.h"
 #include "requirements.h"
 #include "ret_val.h"
 #include "rng.h"
@@ -1425,8 +1426,11 @@ void vehicle::use_autoclave( map &here, int p )
     } else if( items.empty() ) {
         add_msg( m_bad, _( "The autoclave is empty; there's no point in starting it." ) );
     } else if( fuel_left( here, itype_water ) < 8 && fuel_left( here, itype_water_clean ) < 8 ) {
-        add_msg( m_bad, _( "You need 8 charges of water in the tanks of the %s for the autoclave to run." ),
-                 name );
+        const item water_item( itype_water );
+        const std::string water = quantity_formatter::quantity_text( water_item, 8 );
+        add_msg( m_bad,
+                 _( "You need %1$s of water in the tanks of the %2$s for the autoclave to run." ),
+                 water, name );
     } else if( filthy_items ) {
         add_msg( m_bad,
                  _( "You need to remove all filthy items from the autoclave to start the sterilizing cycle." ) );
@@ -1478,10 +1482,16 @@ void vehicle::use_washing_machine( map &here, int p )
     } else if( items.empty() ) {
         add_msg( m_bad, _( "The washing machine is empty; there's no point in starting it." ) );
     } else if( fuel_left( here, itype_water ) < 24 && fuel_left( here, itype_water_clean ) < 24 ) {
+        const item water_item( itype_water );
+        const std::string water = quantity_formatter::quantity_text( water_item, 24 );
         add_msg( m_bad,
-                 _( "You need 24 charges of water in the tanks of the %s to fill the washing machine." ), name );
+                 _( "You need %1$s of water in the tanks of the %2$s to fill the "
+                    "washing machine." ),
+                 water, name );
     } else if( detergents.empty() ) {
-        add_msg( m_bad, _( "You need 5 charges of a detergent for the washing machine." ) );
+        const item detergent_item( itype_detergent );
+        const std::string detergent = quantity_formatter::quantity_text( detergent_item, 5 );
+        add_msg( m_bad, _( "You need %s of a detergent for the washing machine." ), detergent );
     } else if( !filthy_items ) {
         add_msg( m_bad,
                  _( "You need to remove all non-filthy items from the washing machine to start the washing program." ) );
@@ -1564,10 +1574,15 @@ void vehicle::use_dishwasher( map &here, int p )
     } else if( items.empty() ) {
         add_msg( m_bad, _( "The dishwasher is empty, there's no point in starting it." ) );
     } else if( fuel_left( here, itype_water ) < 24 && fuel_left( here, itype_water_clean ) < 24 ) {
-        add_msg( m_bad, _( "You need 24 charges of water in the tanks of the %s to fill the dishwasher." ),
-                 name );
+        const item water_item( itype_water );
+        const std::string water = quantity_formatter::quantity_text( water_item, 24 );
+        add_msg( m_bad,
+                 _( "You need %1$s of water in the tanks of the %2$s to fill the dishwasher." ),
+                 water, name );
     } else if( !detergent_is_enough ) {
-        add_msg( m_bad, _( "You need 5 charges of a detergent for the dishwasher." ) );
+        const item detergent_item( itype_detergent );
+        const std::string detergent = quantity_formatter::quantity_text( detergent_item, 5 );
+        add_msg( m_bad, _( "You need %s of a detergent for the dishwasher." ), detergent );
     } else if( !filthy_items ) {
         add_msg( m_bad,
                  _( "You need to remove all non-filthy items from the dishwasher to start the washing program." ) );

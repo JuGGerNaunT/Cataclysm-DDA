@@ -74,6 +74,10 @@ void string_input_popup::create_window()
         w_height += title_height;
     }
 
+    if( _live_description ) {
+        _description = _live_description( _text );
+    }
+
     if( !_description.empty() ) {
         const int twidth = std::min( utf8_width( remove_color_tags( _description ) ), w_width - 4 );
         description_height = foldstring( _description, twidth ).size();
@@ -323,6 +327,9 @@ void string_input_popup::draw( ui_adaptor *const ui, const utf8_wrapper &ret,
 
     //Draw scrolling description
     if( !custom_window && desc_view_ptr ) {
+        if( _live_description ) {
+            desc_view_ptr->set_text( _live_description( ret.str() ) );
+        }
         desc_view_ptr->draw( _desc_color );
         wnoutrefresh( w_description );
     }

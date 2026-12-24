@@ -16,6 +16,7 @@
 #include "mapdata.h"
 #include "monster.h"
 #include "output.h"
+#include "quantity_formatter.h"
 #include "string_formatter.h"
 #include "translation.h"
 #include "translations.h"
@@ -73,13 +74,17 @@ void map_entity_stack<item>::make_name_cache()
 {
     std::string text;
     if( entities.size() > 1 ) {
-        text = string_format( "[%d/%d] (%d) ", get_selected_index() + 1, entities.size(), totalcount );
+        text = string_format( "[%d/%d] ", get_selected_index() + 1, entities.size() );
     }
 
     const int count = get_selected_count();
     const item *selected = get_selected_entity();
     const int quantity = selected->count_by_charges() ? selected->charges * count : count;
     text += selected->display_name_colored( quantity );
+    if( entities.size() > 1 ) {
+        const std::string total = quantity_formatter::quantity_text( *selected, totalcount );
+        text += string_format( _( " (%s total)" ), total );
+    }
 
     entities[selected_index].cached_name = text;
 }

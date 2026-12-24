@@ -1,22 +1,31 @@
 #include <initializer_list>
+#include <memory>
 #include <set>
 #include <string>
+#include <vector>
 
+#include "ammo.h"
 #include "calendar.h"
 #include "cata_catch.h"
 #include "character.h"
 #include "color.h"
-#include "output.h"
 #include "flag.h"
 #include "item.h"
+#include "item_factory.h"
+#include "itype.h"
 #include "options_helpers.h"
+#include "output.h"
 #include "player_helpers.h"
 #include "pocket_type.h"
+#include "quantity_formatter.h"
 #include "ret_val.h"
 #include "subbodypart.h"
 #include "type_id.h"
 
 static const itype_id itype_9mm( "9mm" );
+static const itype_id itype_9mmfmj( "9mmfmj" );
+static const itype_id itype_arrow_field_point_fletched( "arrow_field_point_fletched" );
+static const itype_id itype_arrow_wood( "arrow_wood" );
 static const itype_id itype_backpack( "backpack" );
 static const itype_id itype_bookplate( "bookplate" );
 static const itype_id itype_bootsheath( "bootsheath" );
@@ -24,10 +33,15 @@ static const itype_id itype_bottle_plastic( "bottle_plastic" );
 static const itype_id itype_butter_test( "butter_test" );
 static const itype_id itype_cash_card_test( "cash_card_test" );
 static const itype_id itype_charcoal( "charcoal" );
+static const itype_id itype_flashlight( "flashlight" );
 static const itype_id itype_flour( "flour" );
+static const itype_id itype_glock_19( "glock_19" );
 static const itype_id itype_glockmag( "glockmag" );
 static const itype_id itype_hammer( "hammer" );
 static const itype_id itype_money( "money" );
+static const itype_id itype_quiver( "quiver" );
+static const itype_id itype_shot_00( "shot_00" );
+static const itype_id itype_tacvest( "tacvest" );
 static const itype_id itype_test_arrow_wood( "test_arrow_wood" );
 static const itype_id itype_test_quiver( "test_quiver" );
 static const itype_id itype_tunic( "tunic" );
@@ -172,7 +186,7 @@ TEST_CASE( "display_name_includes_item_contents", "[item][display_name][contents
     // Check empty quiver display
     CHECK( quiver.display_name() ==
            "<color_c_green>++</color>\u00A0"
-           "test quiver [0]" );
+           "test quiver" );
 
     // Insert one arrow
     quiver.put_in( arrow, pocket_type::CONTAINER );
@@ -180,10 +194,10 @@ TEST_CASE( "display_name_includes_item_contents", "[item][display_name][contents
     CHECK( quiver.ammo_remaining( ) == 10 );
     std::string const arrow_color = get_tag_from_color( arrow.color_in_inventory() );
     std::string const color_end_tag = "</color>";
+    const std::string arrows = arrow_color + "test wooden broadhead arrow" + color_end_tag;
     CHECK( quiver.display_name() ==
            "<color_c_green>++</color>\u00A0"
-           "test quiver" + gray_separator() + arrow_color + "test wooden broadhead arrow" + color_end_tag +
-           " [10]" );
+           "test quiver" + gray_separator() + arrows + " [x10]" );
 }
 
 TEST_CASE( "display_name_rotten_food", "[item][display_name][contents]" )
@@ -213,11 +227,13 @@ TEST_CASE( "display_name_rotten_food", "[item][display_name][contents]" )
 
     REQUIRE( wrapper.put_in( butter_rot2, pocket_type::CONTAINER ).success() );
     CHECK( wrapper.display_name() ==
-           "paper wrapper" + gray_separator() + butter_rot_tname + item::bracketed_quantity( "x2", true ) );
+           "paper wrapper" + gray_separator() + butter_rot_tname +
+           quantity_formatter::bracketed_quantity( "x2", true ) );
 
     REQUIRE( wrapper.put_in( butter_std, pocket_type::CONTAINER ).success() );
     CHECK( wrapper.display_name() ==
-           "paper wrapper" + gray_separator() + butter_std_tname + item::bracketed_quantity( "x3", true ) );
+           "paper wrapper" + gray_separator() + butter_std_tname +
+           quantity_formatter::bracketed_quantity( "x3", true ) );
 }
 
 static std::string plain( const item &it, unsigned int quantity = 0 )
@@ -260,8 +276,10 @@ TEST_CASE( "display_name_measured_items", "[item][display_name][quantity]" )
         const item flour( itype_flour );
         REQUIRE( flour.is_measured_quantity() );
         REQUIRE_FALSE( flour.count_by_charges() );
-        CHECK( plain( flour ) == base_name( flour ) + " [" + flour.quantity_text( 1 ) + "]" );
-        CHECK( plain( flour, 100 ) == base_name( flour ) + " [" + flour.quantity_text( 100 ) + "]" );
+        const std::string one = quantity_formatter::quantity_text( flour, 1 );
+        const std::string hundred = quantity_formatter::quantity_text( flour, 100 );
+        CHECK( plain( flour ) == base_name( flour ) + " [" + one + "]" );
+        CHECK( plain( flour, 100 ) == base_name( flour ) + " [" + hundred + "]" );
     }
 
     SECTION( "solid charges" ) {
@@ -272,7 +290,8 @@ TEST_CASE( "display_name_measured_items", "[item][display_name][quantity]" )
              } ) {
             charcoal.charges = charges;
             CHECK( plain( charcoal ) ==
-                   base_name( charcoal ) + " [" + charcoal.quantity_text( charges ) + "]" );
+                   base_name( charcoal ) + " [" +
+                   quantity_formatter::quantity_text( charcoal, charges ) + "]" );
         }
     }
 
@@ -285,7 +304,8 @@ TEST_CASE( "display_name_measured_items", "[item][display_name][quantity]" )
              } ) {
             water.charges = charges;
             CHECK( plain( water ) ==
-                   base_name( water ) + " [" + water.quantity_text( charges ) + "]" );
+                   base_name( water ) + " [" +
+                   quantity_formatter::quantity_text( water, charges ) + "]" );
         }
     }
 
@@ -313,6 +333,95 @@ TEST_CASE( "display_name_magazines", "[item][display_name][quantity][magazine]" 
     CHECK( plain( magazine ) == base_name( magazine ) + " [15/15]" );
 }
 
+TEST_CASE( "display_name_gun_without_magazine", "[item][display_name][quantity][magazine]" )
+{
+    item gun( itype_glock_19 );
+    REQUIRE( gun.uses_magazine() );
+    REQUIRE_FALSE( gun.magazine_current() );
+
+    SECTION( "without ammo in names" ) {
+        override_option ammo_names( "AMMO_IN_NAMES", "false" );
+        CHECK( plain( gun ) == base_name( gun ) + " [0/0]" );
+        CHECK_THAT( gun.display_name(), Catch::Contains( get_tag_from_color( c_light_red ) ) );
+    }
+
+    SECTION( "with ammo in names" ) {
+        override_option ammo_names( "AMMO_IN_NAMES", "true" );
+        const std::string ammo_name = ( *gun.ammo_types().begin() )->name();
+        CHECK( plain( gun ) == base_name( gun ) + " [0/0 " + ammo_name + "]" );
+    }
+}
+
+TEST_CASE( "display_name_tool_without_magazine", "[item][display_name][quantity][magazine]" )
+{
+    item tool( itype_flashlight );
+    REQUIRE( tool.uses_magazine() );
+    REQUIRE_FALSE( tool.magazine_current() );
+
+    CHECK( plain( tool ) == base_name( tool ) + " [0/0]" );
+    CHECK_THAT( tool.display_name(), Catch::Contains( get_tag_from_color( c_light_red ) ) );
+}
+
+TEST_CASE( "display_name_loose_ammo_holders", "[item][display_name][quantity]" )
+{
+    int checked = 0;
+    for( const itype *type : item_controller->all() ) {
+        item holder( type->get_id() );
+        if( holder.is_gun() || holder.is_gunmod() || holder.is_tool() || holder.is_magazine() ||
+            !holder.counts_own_ammo() ) {
+            continue;
+        }
+        CAPTURE( type->get_id().str() );
+        ++checked;
+
+        CHECK( plain( holder ).find( '[' ) == std::string::npos );
+
+        item ammo( holder.ammo_default() );
+        ammo.charges = 1;
+        REQUIRE( holder.put_in( ammo, pocket_type::CONTAINER ).success() );
+        CHECK( plain( holder ).find( '[' ) == std::string::npos );
+        CHECK_THAT( plain( holder, 2 ), Catch::EndsWith( " [x1] [x2]" ) );
+    }
+    CHECK( checked > 15 );
+}
+
+TEST_CASE( "display_name_mixed_contents_count", "[item][display_name][quantity][contents]" )
+{
+    item arrows( itype_arrow_wood );
+    arrows.charges = 10;
+
+    SECTION( "ammo holder counts the rounds" ) {
+        item quiver( itype_quiver );
+        item other_arrows( itype_arrow_field_point_fletched );
+        other_arrows.charges = 5;
+        REQUIRE( quiver.put_in( arrows, pocket_type::CONTAINER ).success() );
+        REQUIRE( quiver.put_in( other_arrows, pocket_type::CONTAINER ).success() );
+        CHECK_THAT( plain( quiver ), Catch::EndsWith( " > ammo [x15]" ) );
+    }
+
+    SECTION( "magazine shows only its own count" ) {
+        override_option ammo_names( "AMMO_IN_NAMES", "false" );
+        item magazine( itype_glockmag );
+        item first( itype_9mm );
+        first.charges = 5;
+        item second( itype_9mmfmj );
+        second.charges = 5;
+        REQUIRE( magazine.put_in( first, pocket_type::MAGAZINE ).success() );
+        REQUIRE( magazine.put_in( second, pocket_type::MAGAZINE ).success() );
+        CHECK( plain( magazine ) == base_name( magazine ) + " [10/15]" );
+    }
+
+    SECTION( "container with an ammo pocket counts the different items" ) {
+        item vest( itype_tacvest );
+        item shells( itype_shot_00 );
+        shells.charges = 5;
+        REQUIRE( vest.put_in( shells, pocket_type::CONTAINER ).success() );
+        CHECK_THAT( plain( vest ), Catch::EndsWith( " [x5]" ) );
+        REQUIRE( vest.put_in( item( itype_hammer ), pocket_type::CONTAINER ).success() );
+        CHECK_THAT( plain( vest ), Catch::EndsWith( " > items [x2]" ) );
+    }
+}
+
 TEST_CASE( "display_name_money_keeps_its_format", "[item][display_name][quantity]" )
 {
     item card( itype_cash_card_test );
@@ -338,8 +447,8 @@ TEST_CASE( "display_name_quantity_color", "[item][display_name][quantity]" )
 
     CHECK_THAT( hammer.display_name_colored( 2 ), Catch::Contains( gray ) );
     CHECK_THAT( hammer.display_name( 2 ), !Catch::Contains( gray ) );
-    CHECK( item::bracketed_quantity( "x2", false ) == " [x2]" );
-    CHECK( item::bracketed_quantity( "x2", true ) == " " + gray );
+    CHECK( quantity_formatter::bracketed_quantity( "x2", false ) == " [x2]" );
+    CHECK( quantity_formatter::bracketed_quantity( "x2", true ) == " " + gray );
 }
 
 TEST_CASE( "display_name_with_quantity_replaces_own_quantity", "[item][display_name][quantity]" )
@@ -380,8 +489,9 @@ TEST_CASE( "contents_summary_quantity", "[item][display_name][contents]" )
     SECTION( "one measured item" ) {
         const item flour( itype_flour );
         REQUIRE( backpack.put_in( flour, pocket_type::CONTAINER ).success() );
+        const std::string amount = quantity_formatter::quantity_text( flour, 1 );
         CHECK_THAT( remove_color_tags( backpack.tname() ),
-                    Catch::EndsWith( "> " + base_name( flour ) + " [" + flour.quantity_text( 1 ) + "]" ) );
+                    Catch::EndsWith( "> " + base_name( flour ) + " [" + amount + "]" ) );
     }
 
     SECTION( "liquid" ) {
@@ -389,8 +499,9 @@ TEST_CASE( "contents_summary_quantity", "[item][display_name][contents]" )
         item water( itype_water_clean );
         water.charges = 2;
         REQUIRE( bottle.put_in( water, pocket_type::CONTAINER ).success() );
+        const std::string amount = quantity_formatter::quantity_text( water, 2 );
         CHECK_THAT( remove_color_tags( bottle.tname() ),
-                    Catch::EndsWith( "> " + base_name( water ) + " [" + water.quantity_text( 2 ) + "]" ) );
+                    Catch::EndsWith( "> " + base_name( water ) + " [" + amount + "]" ) );
     }
 
     SECTION( "loose ammo" ) {
@@ -405,7 +516,7 @@ TEST_CASE( "contents_summary_quantity", "[item][display_name][contents]" )
         REQUIRE( backpack.put_in( hammer, pocket_type::CONTAINER ).success() );
         REQUIRE( backpack.put_in( item( itype_butter_test ), pocket_type::CONTAINER ).success() );
         CHECK_THAT( remove_color_tags( backpack.tname() ),
-                    Catch::EndsWith( "> " + base_name( hammer ) + " [x2] / items [x3]" ) );
+                    Catch::EndsWith( "> items [x3]" ) );
     }
 
     SECTION( "no dominant kind" ) {

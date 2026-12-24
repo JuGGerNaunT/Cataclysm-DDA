@@ -17,6 +17,7 @@
 #include "itype.h"
 #include "options.h"
 #include "output.h"
+#include "quantity_formatter.h"
 #include "string_formatter.h"
 #include "translations.h"
 #include "units.h"
@@ -173,14 +174,17 @@ int vehicle::print_part_list( const catacurses::window &win, int y1,
         if( vp.is_fuel_store() && !vp.ammo_current().is_null() ) {
             if( detail ) {
                 if( vp.ammo_current() == itype_battery ) {
-                    partname += string_format( _( " (%d/%d charge)" ), vp.ammo_remaining( ),
-                                               vp.ammo_capacity( ammo_battery ) );
+                    const int now = vp.ammo_remaining( );
+                    const int full = vp.ammo_capacity( ammo_battery );
+                    const std::string level =
+                        quantity_formatter::current_max_text( now, full, itype_battery, false );
+                    partname += quantity_formatter::bracketed_quantity( level, false );
                 } else if( vp.ammo_current()->stack_size > 0 ) {
-                    const itype *pt_ammo_cur = item::find_type( vp.ammo_current() );
-                    auto stack = 250_ml / pt_ammo_cur->stack_size;
-                    partname += string_format( _( " (%.1fL %s)" ),
-                                               round_up( units::to_liter( vp.ammo_remaining( ) * stack ), 1 ),
-                                               item::nname( vp.ammo_current() ) );
+                    const itype_id fuel_type = vp.ammo_current();
+                    const int stored = vp.ammo_remaining( );
+                    const std::string fuel =
+                        quantity_formatter::ammo_amount_text( fuel_type, stored );
+                    partname += quantity_formatter::bracketed_quantity( fuel, false );
                 }
             } else {
                 partname += string_format( " (%s)", item::nname( vp.ammo_current() ) );

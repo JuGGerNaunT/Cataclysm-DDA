@@ -65,6 +65,7 @@
 #include "point.h"
 #include "proficiency.h"
 #include "projectile.h"
+#include "quantity_formatter.h"
 #include "requirements.h"
 #include "ret_val.h"
 #include "rng.h"
@@ -2139,6 +2140,20 @@ const item &item::loaded_ammo() const
     return null_item_reference();
 }
 
+bool item::counts_own_ammo() const
+{
+    if( ammo_types().empty() ) {
+        return false;
+    }
+    if( is_gun() || is_gunmod() || is_tool() || is_magazine() ) {
+        return true;
+    }
+    const std::vector<const item_pocket *> pockets = get_container_pockets();
+    return std::all_of( pockets.begin(), pockets.end(), []( const item_pocket * pocket ) {
+        return !pocket->ammo_types().empty();
+    } );
+}
+
 std::set<ammotype> item::ammo_types( bool conversion ) const
 {
     if( conversion ) {
@@ -2669,14 +2684,14 @@ std::string item::format_consumption_requirements(
         if( type && type->gun ) {
             const int qty = ammo_required() * scale * uses;
             const units::energy energy = get_gun_energy_drain() * scale * uses;
-            std::string out = string_format( _( "%d charges" ), qty );
+            std::string out = quantity_formatter::tool_charges_text( typeId(), qty );
             if( energy > 0_kJ ) {
                 out += string_format( _( ", %d kJ" ), units::to_kilojoule( energy ) );
             }
             return out;
         }
         const int qty = ammo_required() * scale * uses;
-        return string_format( _( "%d charges" ), qty );
+        return quantity_formatter::tool_charges_text( typeId(), qty );
     }
 
     const std::vector<pocket_consumption_entry> *entries =

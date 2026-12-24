@@ -492,10 +492,6 @@ class item
          * a count. Liquids are always measured.
          */
         bool is_measured_quantity() const;
-        /** Formats a quantity of this item as a measure or as a plain number. */
-        std::string quantity_text( unsigned int quantity ) const;
-        /** Wraps quantity text in square brackets with a leading space, optionally colored. */
-        static std::string bracketed_quantity( const std::string &inner, bool colored );
 
         std::vector<iteminfo> get_info( bool showtext ) const;
         std::vector<iteminfo> get_info( bool showtext, int batch ) const;
@@ -2828,6 +2824,8 @@ class item
          * @return empty set if item does not have a magazine for a specific ammo type.
          */
         std::set<ammotype> ammo_types( bool conversion = true ) const;
+        /** True if the item's quantity shows its ammo, so contents need no separate count. */
+        bool counts_own_ammo() const;
         /**
          * Default ammo for the item magazine pocket, if item has ammo_types().
          * @param conversion whether to include the effect of any flags or mods which convert the type.
@@ -3441,7 +3439,8 @@ class item
                 return header != nullptr;
             }
         };
-        aggregate_t aggregated_contents( int depth = 0, int maxdepth = 2 ) const;
+        aggregate_t aggregated_contents( int depth = 0, int maxdepth = 2,
+                                         bool require_all = false ) const;
 
         /**
          * returns a list of pointers to *all items in all pockets* inside recursively

@@ -116,6 +116,7 @@
 #include "pocket_type.h"
 #include "point.h"
 #include "proficiency.h"
+#include "quantity_formatter.h"
 #include "ranged.h"
 #include "recipe.h"
 #include "requirements.h"
@@ -8824,7 +8825,10 @@ void reload_activity_actor::reload_msg( Character &who, bool finished )
         if( reloadable.has_flag( flag_RELOAD_ONE ) && !ammo_uses_speedloader &&
             !ammo_uses_speedloader_clip ) {
 
-            add_msg( m_neutral, _( "You insert %dx %s into the %s." ), qty, ammo_name, reloadable_name );
+            const item inserted_ammo( ammo_id );
+            const std::string inserted =
+                quantity_formatter::name_with_quantity( inserted_ammo, qty, true );
+            add_msg( m_neutral, _( "You insert %1$s into the %2$s." ), inserted, reloadable_name );
         }
         make_reload_sound( who, reloadable );
     } else if( reloadable.is_watertight_container() ) {
@@ -9249,10 +9253,9 @@ void shearing_activity_actor::finish( player_activity &act, Character &who )
             for( int i = 0; i < roll.amount; ++i ) {
                 mp.add_item_or_charges( who.pos_bub(), shear_item );
             }
-            add_msg_if_player_sees( who,
-                                    //~ %1$s - item, %2$d - amount
-                                    string_format( _( "%1$s x%2$d" ),
-                                                   shear_item.display_name(), roll.amount ) );
+            const std::string sheared =
+                quantity_formatter::name_with_quantity( shear_item, roll.amount, true );
+            add_msg_if_player_sees( who, sheared );
         }
     }
 
@@ -12527,11 +12530,12 @@ void vehicle_activity_actor::complete_vehicle( player_activity &act, Character &
                             it.charges *= rng_float( charges_min, charges_max );
                             const int charges_destroyed = charges_befor - it.charges;
                             if( charges_destroyed > 0 ) {
+                                const std::string lost =
+                                    quantity_formatter::name_with_quantity( it, charges_destroyed );
                                 you.add_msg_player_or_npc( m_bad,
-                                                           _( "You fail to recover %1$d %2$s." ),
-                                                           _( "<npcname> fails to recover %1$d %2$s." ),
-                                                           charges_destroyed,
-                                                           it.type_name( charges_destroyed ) );
+                                                           _( "You fail to recover %s." ),
+                                                           _( "<npcname> fails to recover %s." ),
+                                                           lost );
                             }
                             if( it.charges > 0 ) {
                                 resulting_items.push_back( it );
@@ -13743,16 +13747,22 @@ void wash_activity_actor::finish( player_activity &act, Character &p )
     const temp_crafting_inventory &crafting_inv = p.crafting_inventory();
     if( !crafting_inv.has_charges( itype_water, requirements.water, is_liquid_crafting_component ) &&
         !crafting_inv.has_charges( itype_water_clean, requirements.water, is_liquid_crafting_component ) ) {
-        p.add_msg_if_player( _( "You need %1$i charges of water or clean water to wash these items." ),
-                             requirements.water );
+        const item water_item( itype_water );
+        const std::string water =
+            quantity_formatter::quantity_text( water_item, requirements.water );
+        p.add_msg_if_player( _( "You need %s of water or clean water to wash these items." ),
+                             water );
         act.set_to_null();
         return;
     } else if( !crafting_inv.has_charges( itype_soap, requirements.cleanser ) &&
                !crafting_inv.has_amount( itype_detergent, requirements.cleanser ) &&
                !crafting_inv.has_charges( itype_liquid_soap, requirements.cleanser,
                                           is_liquid_crafting_component ) ) {
-        p.add_msg_if_player( _( "You need %1$i charges of cleansing agent to wash these items." ),
-                             requirements.cleanser );
+        const item detergent( itype_detergent );
+        const std::string cleanser =
+            quantity_formatter::quantity_text( detergent, requirements.cleanser );
+        p.add_msg_if_player( _( "You need %s of cleansing agent to wash these items." ),
+                             cleanser );
         act.set_to_null();
         return;
     }

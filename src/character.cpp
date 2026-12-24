@@ -90,6 +90,7 @@
 #include "pathfinding.h"
 #include "profession.h"
 #include "proficiency.h"
+#include "quantity_formatter.h"
 #include "recipe_dictionary.h"
 #include "requirements.h"
 #include "ret_val.h"
@@ -4516,9 +4517,7 @@ bool Character::invoke_item( item_location &used, const std::string &method,
             int ammo_req = used->ammo_required();
             if( used->has_flag( flag_USE_UPS ) ) {
                 add_msg_if_player( m_info,
-                                   n_gettext( "Your %s needs %d charge from some UPS.",
-                                              "Your %s needs %d charges from some UPS.",
-                                              ammo_req ),
+                                   _( "Your %s needs %d kJ from some UPS." ),
                                    it_name, ammo_req );
             } else if( used->has_flag( flag_USES_BIONIC_POWER ) ) {
                 add_msg_if_player( m_info,
@@ -4528,11 +4527,12 @@ bool Character::invoke_item( item_location &used, const std::string &method,
                                    it_name, ammo_req );
             } else {
                 int ammo_rem = used->ammo_remaining( );
-                add_msg_if_player( m_info,
-                                   n_gettext( "Your %s has %d charge, but needs %d.",
-                                              "Your %s has %d charges, but needs %d.",
-                                              ammo_rem ),
-                                   it_name, ammo_rem, ammo_req );
+                const std::string has =
+                    quantity_formatter::tool_charges_text( used->typeId(), ammo_rem );
+                const std::string needs =
+                    quantity_formatter::tool_charges_text( used->typeId(), ammo_req );
+                add_msg_if_player( m_info, _( "Your %1$s has %2$s, but needs %3$s." ),
+                                   it_name, has, needs );
             }
         }
         set_moves( pre_obtain_moves );

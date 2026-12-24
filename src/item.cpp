@@ -71,6 +71,7 @@
 #include "pocket_type.h"
 #include "point.h"
 #include "proficiency.h"
+#include "quantity_formatter.h"
 #include "recipe.h"
 #include "recipe_dictionary.h"
 #include "relic.h"
@@ -1645,7 +1646,16 @@ std::string item::build_display_name( unsigned int quantity, bool colored ) cons
     std::string stack;
     if( !count_by_charges() && !has_flag( flag_PSEUDO ) &&
         ( stack_size > 1 || is_measured_quantity() ) ) {
-        stack = bracketed_quantity( quantity_text( stack_size ), colored );
+        const std::string total = quantity_formatter::quantity_text( *this, stack_size );
+        stack = quantity_formatter::bracketed_quantity( total, colored );
+    }
+    if( !stack.empty() && stack_size > 1 && is_container() && !is_corpse() && !counts_own_ammo() &&
+        get_contents().num_item_stacks() == 1 ) {
+        const item &only = get_contents().only_item();
+        if( only.count() <= 1 && !only.is_measured_quantity() ) {
+            const std::string single = stack_size_to_string( 1 );
+            name += quantity_formatter::bracketed_quantity( single, colored );
+        }
     }
     return string_format( "%s%s%s%s%s", name, body_side_suffix(),
                           amount_suffix( quantity, colored ), stack, cable_length_suffix( colored ) );
@@ -1655,25 +1665,14 @@ std::string item::display_name_with_quantity( const std::string &quantity ) cons
 {
     std::string name = tname( 1, tname::default_tname, true );
     const std::string amount = count_by_charges() ? std::string() : amount_suffix( 0, true );
-    return string_format( "%s%s%s%s%s", name, body_side_suffix(), amount,
-                          bracketed_quantity( quantity, true ), cable_length_suffix( true ) );
+    const std::string shown = quantity_formatter::bracketed_quantity( quantity, true );
+    return string_format( "%s%s%s%s%s", name, body_side_suffix(), amount, shown,
+                          cable_length_suffix( true ) );
 }
 
 bool item::is_measured_quantity() const
 {
     return type->display_type != item_display_type::DEFAULT || made_of( phase_id::LIQUID );
-}
-
-std::string item::quantity_text( unsigned int quantity ) const
-{
-    return is_measured_quantity() ? type->item_measure_prefix( quantity )
-           : stack_size_to_string( quantity );
-}
-
-std::string item::bracketed_quantity( const std::string &inner, bool colored )
-{
-    const std::string bracketed = "[" + inner + "]";
-    return " " + ( colored ? colorize( bracketed, c_light_gray ) : bracketed );
 }
 
 std::string item::body_side_suffix() const
@@ -1699,13 +1698,16 @@ std::string item::amount_suffix( unsigned int quantity, bool colored ) const
     bool show_amt = false;
     bool amt_built_for_multimag = false;
     bool charge_quantity = false;
+    bool stored_ammo_count = false;
+    bool chapter_count = false;
     const auto wrap = [colored]( const std::string & inner ) {
-        return bracketed_quantity( inner, colored );
+        return quantity_formatter::bracketed_quantity( inner, colored );
     };
     // We should handle infinite charges properly in all cases.
     if( is_book() && get_chapters() > 0 ) {
         // a book which has remaining unread chapters
         amount = get_remaining_chapters( player_character );
+        chapter_count = true;
     } else if( magazine_current() || get_pockets( []( const item_pocket & p ) {
     return p.is_type( pocket_type::MAGAZINE_WELL );
     } ).size() > 1 || ( uses_firing_requirements() && get_pockets( []( const item_pocket & p ) {
@@ -1856,7 +1858,7 @@ std::string item::amount_suffix( unsigned int quantity, bool colored ) const
     } else if( is_tool() && has_flag( flag_USES_NEARBY_AMMO ) ) {
         show_amt = true;
         amount = ammo_remaining( player_character.as_character() );
-    } else if( !ammo_types().empty() ) {
+    } else if( counts_own_ammo() ) {
         // anything that can be reloaded including tools, magazines, guns and auxiliary gunmods
         // but excluding bows etc., which have ammo, but can't be reloaded
         amount = ammo_remaining( );
@@ -1871,7 +1873,11 @@ std::string item::amount_suffix( unsigned int quantity, bool colored ) const
                 max_amount = ammo_capacity( tmpl->ammo->type );
             }
         }
-        show_amt = !has_flag( flag_RELOAD_AND_SHOOT );
+        stored_ammo_count = !is_gun() && !is_gunmod() && !is_tool() && !is_magazine();
+        show_amt = !stored_ammo_count && !has_flag( flag_RELOAD_AND_SHOOT );
+        if( stored_ammo_count && amount == 1 && quantity <= 1 ) {
+            amount = 0;
+        }
     } else if( count_by_charges() && !has_infinite_charges() ) {
         // A chargeable item
         amount = quantity > 0 ? static_cast<int>( quantity ) : charges;
@@ -1908,9 +1914,18 @@ std::string item::amount_suffix( unsigned int quantity, bool colored ) const
     }
 
     if( !amt_built_for_multimag ) {
+        const bool lacks_magazine = uses_magazine() && !magazine_current();
         const bool show = charge_quantity && !is_money()
                           ? is_measured_quantity() || amount > 1
-                          : amount || show_amt;
+                          : amount || show_amt || lacks_magazine;
+        itype_id material = itype_id::NULL_ID();
+        if( !charge_quantity && !chapter_count ) {
+            material = ammo_current();
+            if( material.is_null() ) {
+                material = ammo_default();
+            }
+        }
+        const bool measured = !material.is_null() && item( material ).is_measured_quantity();
         if( show && !has_flag( flag_PSEUDO ) ) {
             if( is_money() ) {
                 amt = " " + format_money( amount );
@@ -1919,8 +1934,11 @@ std::string item::amount_suffix( unsigned int quantity, bool colored ) const
                     ammotext = " " + ammotext;
                 }
 
-                if( max_amount != 0 ) {
-                    const double ratio = static_cast<double>( amount ) / static_cast<double>( max_amount );
+                if( max_amount != 0 || lacks_magazine ) {
+                    double ratio = 0.0;
+                    if( max_amount != 0 ) {
+                        ratio = static_cast<double>( amount ) / static_cast<double>( max_amount );
+                    }
                     nc_color charges_color;
                     if( amount == 0 ) {
                         charges_color = c_light_red;
@@ -1933,12 +1951,30 @@ std::string item::amount_suffix( unsigned int quantity, bool colored ) const
                     } else {
                         charges_color = c_light_green;
                     }
-                    amt = wrap( colorize( string_format( "%s/%s", type->item_measure_prefix( amount ),
-                                                         type->item_measure_prefix( max_amount ) ),
-                                          charges_color ) + ammotext );
+                    std::string pair;
+                    if( measured ) {
+                        pair = quantity_formatter::current_max_text( amount, max_amount, material,
+                                ammotext.empty() );
+                    } else {
+                        pair = string_format( "%s/%s", type->item_measure_prefix( amount ),
+                                              type->item_measure_prefix( max_amount ) );
+                    }
+                    amt = wrap( colorize( pair, charges_color ) + ammotext );
                 } else {
-                    amt = wrap( ( charge_quantity ? quantity_text( amount ) : type->item_measure_prefix( amount ) ) +
-                                ammotext );
+                    std::string shown;
+                    if( charge_quantity ) {
+                        shown = quantity_formatter::quantity_text( *this, amount );
+                    } else if( stored_ammo_count ) {
+                        shown = stack_size_to_string( amount );
+                    } else if( chapter_count ) {
+                        shown = string_format( n_gettext( "%d chapter", "%d chapters", amount ),
+                                               amount );
+                    } else if( measured ) {
+                        shown = quantity_formatter::ammo_amount_text( material, amount );
+                    } else {
+                        shown = type->item_measure_prefix( amount );
+                    }
+                    amt = wrap( shown + ammotext );
                 }
             }
         } else if( !ammotext.empty() ) {
@@ -1958,12 +1994,14 @@ std::string item::cable_length_suffix( bool colored ) const
         const int link_len = link_length();
         const int link_max_len = max_link_length();
         if( link_len <= -2 ) {
-            cable = bracketed_quantity( string_format( _( "-/%1$d cable%2$s" ), link_max_len, extensions ),
-                                        colored );
+            const std::string left =
+                string_format( _( "-/%1$d cable%2$s" ), link_max_len, extensions );
+            cable = quantity_formatter::bracketed_quantity( left, colored );
         } else if( link_len == -1 ) {
-            cable = bracketed_quantity( string_format( _( "%1$s cable%2$s" ),
-                                        colorize( string_format( "×/%d", link_max_len ), c_light_red ),
-                                        extensions ), colored );
+            const std::string broken = string_format( "×/%d", link_max_len );
+            const std::string red = colorize( broken, c_light_red );
+            const std::string left = string_format( _( "%1$s cable%2$s" ), red, extensions );
+            cable = quantity_formatter::bracketed_quantity( left, colored );
         } else {
             nc_color cable_color;
             const double ratio = static_cast<double>( link_len ) / static_cast<double>( link_max_len );
@@ -1974,9 +2012,10 @@ std::string item::cable_length_suffix( bool colored ) const
             } else {
                 cable_color = c_red;
             }
-            cable = bracketed_quantity( colorize( string_format( _( "%d/%d cable%s" ),
-                                                  link_max_len - link_len, link_max_len, extensions ),
-                                                  cable_color ), colored );
+            const std::string left = string_format( _( "%d/%d cable%s" ), link_max_len - link_len,
+                                                    link_max_len, extensions );
+            const std::string shown = colorize( left, cable_color );
+            cable = quantity_formatter::bracketed_quantity( shown, colored );
         }
     }
 
@@ -4260,21 +4299,21 @@ void item::mark_as_used_by_player( const Character &p )
 
 std::string item::components_to_string() const
 {
-    using t_count_map = std::map<std::string, int>;
+    using t_count_map = std::map<std::string, std::pair<const item *, int>>;
     t_count_map counts;
     for( const item_components::type_vector_pair &tvp : components ) {
         for( const item &it : tvp.second ) {
             if( !it.has_flag( flag_BYPRODUCT ) ) {
-                const std::string name = it.display_name();
-                counts[name]++;
+                std::pair<const item *, int> &entry = counts[it.tname()];
+                entry.first = &it;
+                entry.second += it.count_by_charges() ? it.charges : 1;
             }
         }
     }
     return enumerate_as_string( counts,
-    []( const std::pair<std::string, int> &entry ) {
-        return entry.second != 1
-               ? string_format( pgettext( "components count", "%d x %s" ), entry.second, entry.first )
-               : entry.first;
+    []( const std::pair<const std::string, std::pair<const item *, int>> &entry ) {
+        const auto &[sample, total] = entry.second;
+        return quantity_formatter::name_with_quantity( *sample, total, true );
     }, enumeration_conjunction::none );
 }
 
@@ -5361,8 +5400,7 @@ int item::get_making_batch_size() const
         debugmsg( "'%s' is not a craft or has a null recipe", tname() );
         return 0;
     }
-    cata_assert( craft_data_->batch_size );
-    return craft_data_->batch_size;
+    return std::max( craft_data_->batch_size, 1 );
 }
 
 void item::set_tools_to_continue( bool value )

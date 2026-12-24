@@ -30,6 +30,7 @@
 #include "map.h"
 #include "output.h"
 #include "pocket_type.h"
+#include "quantity_formatter.h"
 #include "ret_val.h"
 #include "string_formatter.h"
 #include "translations.h"
@@ -335,8 +336,11 @@ void game::item_action_menu( item_location loc )
                 ss += string_format( "(%d kJ)", elem.second->ammo_required() );
             } else {
                 auto iter = elem.second->type->ammo_scale.find( elem.first );
-                ss += string_format( "(-%d)", elem.second->ammo_required() * ( iter ==
-                                     elem.second->type->ammo_scale.end() ? 1 : iter->second ) );
+                const int required = elem.second->ammo_required() * ( iter ==
+                                     elem.second->type->ammo_scale.end() ? 1 : iter->second );
+                const std::string cost =
+                    quantity_formatter::tool_charges_text( elem.second->typeId(), required );
+                ss += quantity_formatter::bracketed_quantity( cost, false );
             }
         }
 

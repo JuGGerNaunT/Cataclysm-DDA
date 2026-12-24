@@ -27,6 +27,7 @@
 #include "player_activity.h"
 #include "pocket_type.h"
 #include "point.h"
+#include "quantity_formatter.h"
 #include "ret_val.h"
 #include "skill.h"
 #include "string_formatter.h"
@@ -344,12 +345,18 @@ void repair_item_activity_actor::init_repair( player_activity &act, Character &w
     for( const auto &component_id : valid_entries ) {
         if( item::count_by_charges( component_id ) ) {
             if( crafting_inv.has_charges( component_id, 1 ) ) {
-                material_list.push_back( string_format( _( "%s (%d)" ), item::nname( component_id ),
-                                                        crafting_inv.charges_of( component_id ) ) );
+                const int held = crafting_inv.charges_of( component_id );
+                const item component( component_id );
+                const std::string material =
+                    quantity_formatter::name_with_quantity( component, held );
+                material_list.push_back( material );
             }
         } else if( crafting_inv.has_amount( component_id, 1, false, filter ) ) {
-            material_list.push_back( string_format( _( "%s (%d)" ), item::nname( component_id ),
-                                                    crafting_inv.amount_of( component_id, false ) ) );
+            const int held = crafting_inv.amount_of( component_id, false );
+            const item component( component_id );
+            const std::string material =
+                quantity_formatter::name_with_quantity( component, held );
+            material_list.push_back( material );
         }
     }
 

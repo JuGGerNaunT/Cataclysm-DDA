@@ -60,6 +60,7 @@
 #include "pocket_type.h"
 #include "point.h"
 #include "proficiency.h"
+#include "quantity_formatter.h"
 #include "recipe.h"
 #include "recipe_dictionary.h"
 #include "requirements.h"
@@ -1194,10 +1195,9 @@ class activatable_inventory_preset : public pickup_inventory_preset
                     return string_format( _( "Needs at least: %s." ),
                                           it.format_consumption_requirements( uses.begin()->first ) );
                 }
-                return string_format(
-                           n_gettext( "Needs at least %d charge.",
-                                      "Needs at least %d charges.", loc->ammo_required() ),
-                           loc->ammo_required() );
+                const std::string needed =
+                    quantity_formatter::tool_charges_text( loc->typeId(), loc->ammo_required() );
+                return string_format( _( "Needs at least %s." ), needed );
             }
 
             if( it.is_frozen_liquid() && it.is_comestible() ) {
@@ -1420,10 +1420,9 @@ class ereader_inventory_preset : public pickup_inventory_preset
                     return string_format( _( "Needs at least: %s." ),
                                           it.format_consumption_requirements( "EBOOKREAD" ) );
                 }
-                return string_format(
-                           n_gettext( "Needs at least %d charge.",
-                                      "Needs at least %d charges.", loc->ammo_required() ),
-                           loc->ammo_required() );
+                const std::string needed =
+                    quantity_formatter::tool_charges_text( loc->typeId(), loc->ammo_required() );
+                return string_format( _( "Needs at least %s." ), needed );
             }
 
             if( !it.has_flag( flag_ALLOWS_REMOTE_USE ) ) {
@@ -2326,13 +2325,19 @@ class repair_inventory_preset: public inventory_selector_preset
                     if( item::count_by_charges( component_id ) ) {
                         if( crafting_inv.has_charges( component_id, 1 ) ) {
                             const int num_comp = crafting_inv.charges_of( component_id );
-                            material_list.push_back( colorize( string_format( _( "%s (%d)" ), item::nname( component_id ),
-                                                               num_comp ), num_comp < comp_needed ? c_red : c_unset ) );
+                            const item component( component_id );
+                            const std::string material =
+                                quantity_formatter::name_with_quantity( component, num_comp );
+                            const nc_color color = num_comp < comp_needed ? c_red : c_unset;
+                            material_list.push_back( colorize( material, color ) );
                         }
                     } else if( crafting_inv.has_amount( component_id, 1, false, filter ) ) {
                         const int num_comp = crafting_inv.amount_of( component_id, false );
-                        material_list.push_back( colorize( string_format( _( "%s (%d)" ), item::nname( component_id ),
-                                                           num_comp ), num_comp < comp_needed ? c_red : c_unset ) );
+                        const item component( component_id );
+                        const std::string material =
+                            quantity_formatter::name_with_quantity( component, num_comp );
+                        const nc_color color = num_comp < comp_needed ? c_red : c_unset;
+                        material_list.push_back( colorize( material, color ) );
                     }
                 }
                 std::string ret = string_join( material_list, ", " );
@@ -3190,7 +3195,8 @@ class select_ammo_inventory_preset : public inventory_selector_preset
 
             append_cell( []( const inventory_entry & entry ) {
                 if( entry.any_item()->is_ammo() ) {
-                    return std::to_string( entry.chosen_count );
+                    const item &chosen = *entry.any_item();
+                    return quantity_formatter::quantity_text( chosen, entry.chosen_count );
                 }
                 return std::string();
             }, _( "AMOUNT" ) );

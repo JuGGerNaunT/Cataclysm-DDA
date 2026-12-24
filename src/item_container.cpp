@@ -1013,7 +1013,7 @@ void _aggregate( C &container, typename C::key_type const &key, item const *it,
 }
 } // namespace
 
-item::aggregate_t item::aggregated_contents( int depth, int maxdepth ) const
+item::aggregate_t item::aggregated_contents( int depth, int maxdepth, bool require_all ) const
 {
     constexpr double cutoff = 0.5;
 
@@ -1044,6 +1044,14 @@ item::aggregate_t item::aggregated_contents( int depth, int maxdepth ) const
     }
     if( running_max == nullptr ) {
         return {};
+    }
+
+    if( require_all ) {
+        if( max_type != nullptr && max_type->count == total ) {
+            max_type->info.bits.set( tname::segments::TYPE );
+            return *max_type;
+        }
+        return running_max->count == total ? *running_max : aggregate_t{};
     }
 
     unsigned int const cutoff_check =
