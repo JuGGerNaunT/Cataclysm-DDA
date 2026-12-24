@@ -2493,9 +2493,7 @@ bool Character::add_or_drop_with_msg( item &it, const bool /*unloading*/, const 
                                       const item *original_inventory_item )
 {
     if( it.made_of( phase_id::LIQUID ) ) {
-        if( liquid_handler::handle_liquid( liquid_wrapper( it ), std::nullopt, 1 ) ) {
-            return true;
-        }
+        return liquid_handler::handle_liquid( liquid_wrapper( it ), std::nullopt, 1 );
     }
     if( !this->can_pickVolume( it, false, avoid ) ) {
         return put_into_vehicle_or_drop_confirmed( *this, item_drop_reason::too_large, it );
@@ -2540,9 +2538,7 @@ bool Character::add_or_drop_with_msg( item_location &it, const bool /*unloading*
 {
     if( it->made_of( phase_id::LIQUID ) ) {
         liquid_wrapper handled_liquid = liquid_wrapper( it );
-        if( liquid_handler::handle_liquid( *this, handled_liquid, std::nullopt, 1 ) ) {
-            return true;
-        }
+        return liquid_handler::handle_liquid( *this, handled_liquid, std::nullopt, 1 );
     }
     return add_or_drop_with_msg( *it, false, avoid, original_inventory_item );
 }
@@ -2897,7 +2893,8 @@ void Character::leak_items()
 
 void Character::process_items( map *here )
 {
-    if( weapon.process( *here, this, pos_bub( *here ) ) ) {
+    if( !weapon.is_null() &&
+        weapon.process( *here, this, pos_bub( *here ), item_location( *this, &weapon ) ) ) {
         weapon.spill_contents( here,  pos_bub( *here ) );
         remove_weapon();
     }
@@ -2907,7 +2904,7 @@ void Character::process_items( map *here )
         if( !it ) {
             continue;
         }
-        if( it->process( *here, this, pos_bub( *here ) ) ) {
+        if( it->process( *here, this, pos_bub( *here ), it ) ) {
             it->spill_contents( here, pos_bub( *here ) );
             removed_items.push_back( it );
         }

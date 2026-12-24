@@ -626,7 +626,7 @@ std::vector<point_abs_omt> overmap::find_notes( const int z, std::string_view te
     std::vector<point_abs_omt> note_locations;
     map_layer &this_layer = layer[z + OVERMAP_DEPTH];
     for( const om_note &note : this_layer.notes ) {
-        if( match_include_exclude( note.text, text ) ) {
+        if( match_include_exclude( note.text, std::string( text ) ) ) {
             note_locations.push_back( project_combine( pos(), note.p ) );
         }
     }
@@ -750,7 +750,7 @@ std::vector<point_abs_omt> overmap::find_extras( const int z, std::string_view t
     map_layer &this_layer = layer[z + OVERMAP_DEPTH];
     for( const om_map_extra &extra : this_layer.extras ) {
         const std::string extra_text = extra.id.c_str();
-        if( match_include_exclude( extra_text, text ) ) {
+        if( match_include_exclude( extra_text, std::string( text ) ) ) {
             extra_locations.push_back( project_combine( pos(), extra.p ) );
         }
     }
