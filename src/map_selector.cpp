@@ -82,23 +82,16 @@ int rng_map_coord( int border )
     return rng( border, SEEX * 2 - 1 - border );
 }
 
-map_cursor::map_cursor( const tripoint_bub_ms &pos ) :
-    pos_abs_( g ? get_map().get_abs( pos ) : tripoint_abs_ms::zero ),
-    pos_bub_( g ? tripoint_bub_ms::zero : pos ),
-    only_accessible_( true ) {}
+map_cursor::map_cursor( const tripoint_bub_ms &pos ) : pos_abs_( g ? get_map().get_abs(
+                pos ) : tripoint_abs_ms::zero ), pos_bub_( g ? tripoint_bub_ms::zero : pos ) { }
 
-map_cursor::map_cursor( map *here, const tripoint_bub_ms &pos ) :
-    map_cursor( here, pos, true ) {}
+map_cursor::map_cursor( map *here, const tripoint_bub_ms &pos ) : pos_abs_( g ? here->get_abs(
+                pos ) : tripoint_abs_ms::zero ), pos_bub_( g ? tripoint_bub_ms::zero : pos )
+{
+}
 
-map_cursor::map_cursor( map *here, const tripoint_bub_ms &pos, bool only_accessible ) :
-    pos_abs_( g ? here->get_abs( pos ) : tripoint_abs_ms::zero ),
-    pos_bub_( g ? tripoint_bub_ms::zero : pos ),
-    only_accessible_( only_accessible ) {}
-
-map_cursor::map_cursor( const tripoint_abs_ms &pos ) :
-    pos_abs_( pos ),
-    pos_bub_( tripoint_bub_ms::zero ),
-    only_accessible_( true ) { }
+map_cursor::map_cursor( const tripoint_abs_ms &pos ) : pos_abs_( pos ),
+    pos_bub_( tripoint_bub_ms::zero ) { }
 
 tripoint_bub_ms map_cursor::pos_bub() const
 {
