@@ -1,16 +1,24 @@
 #include "text_snippets.h"
 
 #include <algorithm>
-#include <cstddef>
-#include <functional>
+#include <cstdint>
+#include <list>
+#include <optional>
+#include <string>
+#include <unordered_map>
 #include <utility>
+#include <vector>
 
+#include "cata_path.h"
 #include "cata_utility.h"
 #include "debug.h"
+#include "dialogue.h"
 #include "flexbuffer_json.h"
 #include "generic_factory.h"
 #include "path_info.h"
 #include "rng.h"
+#include "translation.h"
+#include "type_id.h"
 
 snippet_library SNIPPET;
 

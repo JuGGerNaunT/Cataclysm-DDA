@@ -4,7 +4,6 @@
 
 #include <algorithm>
 #include <array>
-#include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <iterator>
@@ -17,6 +16,7 @@
 
 #include "coords_fwd.h"
 #include "units.h"
+#include "units_fwd.h"
 
 class map;
 class time_duration;
@@ -42,10 +42,14 @@ class Random
         static int poisson( double mean );
         static int binomial( int trials, double probability );
         static int discrete( const std::vector<double> &weights );
+        // Returns a value in [lo, hi] from a separate generator seeded with the given seed.
+        static uint64_t seeded_uint64( unsigned int seed, uint64_t lo, uint64_t hi );
+        // Returns uniform ints in [lo, hi] from a separate engine seeded with the given seed.
+        static std::vector<int> sequence( size_t count, int lo, int hi, int seed );
 
         template<typename RandomIt>
         static void shuffle( const RandomIt &first, const RandomIt &last ) {
-            if( !is_portable_mode() ) {
+            if( !portable_mode ) {
                 std::shuffle( first, last, engine() );
                 return;
             }
@@ -59,6 +63,7 @@ class Random
         class snapshot
         {
             public:
+                // NOLINTNEXTLINE(cata-determinism)
                 snapshot() : saved( engine() ) {}
                 void restore() const {
                     engine() = saved;
@@ -68,7 +73,7 @@ class Random
         };
 
     private:
-        static bool is_portable_mode();
+        inline static bool portable_mode = false;
         static cata_default_random_engine &engine();
 };
 
