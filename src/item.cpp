@@ -4688,7 +4688,8 @@ bool item::process_fake_smoke( map &here, Character * /*carrier*/, const tripoin
     return false;
 }
 
-bool item::process_litcig( map &here, Character *carrier, const tripoint_bub_ms &pos )
+bool item::process_litcig( map &here, Character *carrier, const tripoint_bub_ms &pos,
+                           const item_location &loc )
 {
     // cig dies out
     if( item_counter == 0 ) {
@@ -4697,9 +4698,9 @@ bool item::process_litcig( map &here, Character *carrier, const tripoint_bub_ms 
         }
         if( type->transform_into ) {
             type->transform_into.value().transform( carrier, *this, true );
-        } else {
-            item_location loc( *carrier, this );
-            type->invoke( carrier, loc, pos, "transform" );
+        } else if( loc ) {
+            item_location invoke_loc = loc;
+            type->invoke( carrier, invoke_loc, &here, pos, "transform" );
         }
         if( typeId() == itype_joint_lit && carrier != nullptr ) {
             carrier->add_effect( effect_weed_high, 1_minutes ); // one last puff
@@ -4718,9 +4719,9 @@ bool item::process_litcig( map &here, Character *carrier, const tripoint_bub_ms 
                 carrier->add_msg_if_player( m_neutral, _( "You extinguish your %s and put it away." ),
                                             type_name() );
                 type->transform_into.value().transform( carrier, *this, true );
-            } else {
-                item_location loc( *carrier, this );
-                type->invoke( carrier, loc, pos, "transform" );
+            } else if( loc ) {
+                item_location invoke_loc = loc;
+                type->invoke( carrier, invoke_loc, &here, pos, "transform" );
             }
             active = false;
             return false;
@@ -4730,7 +4731,7 @@ bool item::process_litcig( map &here, Character *carrier, const tripoint_bub_ms 
     if( !one_in( 10 ) ) {
         return false;
     }
-    process_extinguish( here, carrier, pos );
+    process_extinguish( here, carrier, pos, loc );
     // process_extinguish might have extinguished the item already
     if( !active ) {
         return false;
@@ -4788,7 +4789,8 @@ bool item::process_litcig( map &here, Character *carrier, const tripoint_bub_ms 
     return false;
 }
 
-bool item::process_extinguish( map &here, Character *carrier, const tripoint_bub_ms &pos )
+bool item::process_extinguish( map &here, Character *carrier, const tripoint_bub_ms &pos,
+                               const item_location &loc )
 {
     // checks for water
     bool extinguish = false;
@@ -4844,9 +4846,9 @@ bool item::process_extinguish( map &here, Character *carrier, const tripoint_bub
 
     if( type->transform_into ) {
         type->transform_into.value().transform( carrier, *this, true );
-    } else {
-        item_location loc( *carrier, this );
-        type->invoke( carrier, loc, pos, "transform" );
+    } else if( loc ) {
+        item_location invoke_loc = loc;
+        type->invoke( carrier, invoke_loc, &here, pos, "transform" );
     }
     active = false;
     // Item remains
@@ -4877,15 +4879,16 @@ void item::actualize_scheduled( item_wakeup_kind kind, time_point now,
     actualize_scheduled_dispatch( *this, kind, now, loc );
 }
 
-bool item::process( map &here, Character *carrier, const tripoint_bub_ms &pos, float insulation,
+bool item::process( map &here, Character *carrier, const tripoint_bub_ms &pos,
+                    const item_location &loc, float insulation,
                     temperature_flag flag, float spoil_multiplier_parent, bool watertight_container, bool recursive )
 {
     process_relic( carrier, pos );
     if( recursive ) {
-        contents.process( here, carrier, pos, insulation, flag,
+        contents.process( here, carrier, pos, loc, insulation, flag,
                           spoil_multiplier_parent, watertight_container );
     }
-    return process_internal( here, carrier, pos, insulation, flag, spoil_multiplier_parent,
+    return process_internal( here, carrier, pos, loc, insulation, flag, spoil_multiplier_parent,
                              watertight_container );
 }
 
@@ -4895,7 +4898,8 @@ void item::set_last_temp_check( const time_point &pt )
 }
 
 bool item::process_internal( map &here, Character *carrier, const tripoint_bub_ms &pos,
-                             float insulation, const temperature_flag flag, float spoil_modifier, bool watertight_container )
+                             const item_location &loc, float insulation,
+                             const temperature_flag flag, float spoil_modifier, bool watertight_container )
 {
     if( ethereal ) {
         diag_value const &eth = get_value( "ethereal" );
@@ -4945,8 +4949,12 @@ bool item::process_internal( map &here, Character *carrier, const tripoint_bub_m
         if( calendar::turn >= countdown_point ) {
             active = false;
             if( type->countdown_action ) {
-                item_location loc = item_location::form_loc( carrier, &here, pos, *this );
-                type->countdown_action.call( carrier, loc, pos );
+                if( loc ) {
+                    item_location action_loc = loc;
+                    type->countdown_action.call( carrier, action_loc, &here, pos );
+                } else {
+                    debugmsg( "Item %s has countdown_action, but no valid item_location!", typeId().str() );
+                }
             }
             countdown_point = calendar::turn_max;
             if( type->transform_into ) {
@@ -4988,11 +4996,11 @@ bool item::process_internal( map &here, Character *carrier, const tripoint_bub_m
                 // Drying items are never destroyed, but we want to exit so they don't get processed as tools.
                 return false;
             }
-            if( has_flag( flag_LITCIG ) && mark_flag() && process_litcig( here, carrier, pos ) ) {
+            if( has_flag( flag_LITCIG ) && mark_flag() && process_litcig( here, carrier, pos, loc ) ) {
                 return true;
             }
             if( ( has_flag( flag_WATER_EXTINGUISH ) || has_flag( flag_WIND_EXTINGUISH ) ) &&
-                mark_flag() && process_extinguish( here, carrier, pos ) ) {
+                mark_flag() && process_extinguish( here, carrier, pos, loc ) ) {
                 return false;
             }
             if( has_flag( flag_CABLE_SPOOL ) && mark_flag() ) {
@@ -5018,7 +5026,7 @@ bool item::process_internal( map &here, Character *carrier, const tripoint_bub_m
         }
 
         if( is_tool() ) {
-            return process_tool( carrier, pos );
+            return process_tool( here, carrier, pos, loc );
         }
         // All foods that go bad have temperature
         if( has_temperature() &&
