@@ -1338,7 +1338,7 @@ void Character::mutate( const int &true_random_chance, bool use_vitamins )
         // We shuffle the list here, and try to find the first dummy trait that would be blocked by existing mutations
         // If we find one, we mutate towards it and stop there
         if( !dummies.empty() ) {
-            std::shuffle( dummies.begin(), dummies.end(), rng_get_engine() );
+            rng_shuffle( dummies.begin(), dummies.end() );
             for( trait_id &tid : dummies ) {
                 add_msg_debug( debugmode::DF_MUTATION, "mutate: tried mutating dummy traits" );
                 if( has_conflicting_trait( tid ) && mutate_towards( tid, cat, nullptr, use_vitamins ) ) {

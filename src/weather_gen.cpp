@@ -6,7 +6,6 @@
 #include <functional>
 #include <memory>
 #include <ostream>
-#include <random>
 #include <string>
 
 #include "avatar.h"
@@ -271,21 +270,16 @@ weather_type_id weather_generator::get_weather_conditions( const w_point &w ) co
 
 int weather_generator::get_wind_direction( const season_type season ) const
 {
-    cata_default_random_engine &wind_dir_gen = rng_get_engine();
     // Assign chance to angle direction
     if( season == SPRING ) {
         //TODO: Unhardcode?
-        std::discrete_distribution<int> distribution {3, 3, 5, 8, 11, 10, 5, 2, 5, 6, 6, 5, 8, 10, 8, 6};
-        return distribution( wind_dir_gen );
+        return rng_discrete( { 3, 3, 5, 8, 11, 10, 5, 2, 5, 6, 6, 5, 8, 10, 8, 6 } );
     } else if( season == SUMMER ) {
-        std::discrete_distribution<int> distribution {3, 4, 4, 8, 8, 9, 8, 3, 7, 8, 10, 7, 7, 7, 5, 3};
-        return distribution( wind_dir_gen );
+        return rng_discrete( { 3, 4, 4, 8, 8, 9, 8, 3, 7, 8, 10, 7, 7, 7, 5, 3 } );
     } else if( season == AUTUMN ) {
-        std::discrete_distribution<int> distribution {4, 6, 6, 7, 6, 5, 4, 3, 5, 6, 8, 8, 10, 10, 8, 5};
-        return distribution( wind_dir_gen );
+        return rng_discrete( { 4, 6, 6, 7, 6, 5, 4, 3, 5, 6, 8, 8, 10, 10, 8, 5 } );
     } else if( season == WINTER ) {
-        std::discrete_distribution<int> distribution {5, 3, 2, 3, 2, 2, 2, 2, 4, 6, 10, 8, 12, 19, 13, 9};
-        return distribution( wind_dir_gen );
+        return rng_discrete( { 5, 3, 2, 3, 2, 2, 2, 2, 4, 6, 10, 8, 12, 19, 13, 9 } );
     } else {
         return 0;
     }

@@ -129,7 +129,7 @@ static void put_into_container(
     // Randomly permute the list of items so that when some don't fit it's
     // not always the ones at the end which are rejected.
     cata_assert( items.size() >= num_items );
-    std::shuffle( items.end() - num_items, items.end(), rng_get_engine() );
+    rng_shuffle( items.end() - num_items, items.end() );
 
     item ctr( *container_type, birthday );
     if( container_variant ) {

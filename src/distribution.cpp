@@ -3,7 +3,6 @@
 #include <algorithm>
 #include <climits>
 #include <memory>
-#include <random>
 
 #include "flexbuffer_json.h"
 #include "memory_fast.h"
@@ -43,10 +42,11 @@ struct fixed_distribution : int_distribution_impl {
 };
 
 struct uniform_distribution : int_distribution_impl {
-    std::uniform_int_distribution<int> dist;
+    int a;
+    int b;
 
     explicit uniform_distribution( int a, int b )
-        : dist( a, b )
+        : a( a ), b( b )
     {}
 
     int minimum() const override {
@@ -54,19 +54,20 @@ struct uniform_distribution : int_distribution_impl {
     }
 
     int sample() override {
-        return dist( rng_get_engine() );
+        return rng( a, b );
     }
 
     std::string description() const override {
         // NOLINTNEXTLINE(cata-translate-string-literal)
-        return string_format( "Uniform(%d,%d)", dist.a(), dist.b() );
+        return string_format( "Uniform(%d,%d)", a, b );
     }
 };
 
 struct binomial_distribution : int_distribution_impl {
-    std::binomial_distribution<int> dist;
+    int trials;
+    double probability;
     explicit binomial_distribution( int lo, int hi, int t, double p )
-        : dist( t, p ) {
+        : trials( t ), probability( p ) {
         blo = lo;
         bhi = hi;
     }
@@ -76,8 +77,7 @@ struct binomial_distribution : int_distribution_impl {
     }
 
     int sample() override {
-        dist.reset();
-        int distvalue = dist( rng_get_engine() );
+        int distvalue = rng_binomial( trials, probability );
         int rvalue = std::min( distvalue, bhi );
         rvalue = std::max( rvalue, blo );
         return rvalue;
@@ -85,15 +85,15 @@ struct binomial_distribution : int_distribution_impl {
 
     std::string description() const override {
         // NOLINTNEXTLINE(cata-translate-string-literal)
-        return string_format( "Binomial(%d,%.0f)", dist.t(), dist.p() );
+        return string_format( "Binomial(%d,%.0f)", trials, probability );
     }
 };
 
 struct poisson_distribution : int_distribution_impl {
-    std::poisson_distribution<int> dist;
+    double mean;
 
     explicit poisson_distribution( int lo, int hi, double mean )
-        : dist( mean ) {
+        : mean( mean ) {
         blo = lo;
         bhi = hi;
     }
@@ -103,15 +103,14 @@ struct poisson_distribution : int_distribution_impl {
     }
 
     int sample() override {
-        dist.reset();
-        int rvalue = std::min( dist( rng_get_engine() ), bhi );
+        int rvalue = std::min( rng_poisson( mean ), bhi );
         rvalue = std::max( rvalue, blo );
         return rvalue;
     }
 
     std::string description() const override {
         // NOLINTNEXTLINE(cata-translate-string-literal)
-        return string_format( "Poisson(%.0f)", dist.mean() );
+        return string_format( "Poisson(%.0f)", mean );
     }
 };
 } // namespace

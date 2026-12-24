@@ -212,6 +212,14 @@ static option_overrides_t extract_option_overrides( const std::string_view optio
 namespace
 {
 
+// The seed used when none is given on the command line. Picked once per run.
+unsigned int default_seed()
+{
+    static const unsigned int seed = static_cast<unsigned int>(
+                                         std::chrono::high_resolution_clock::now().time_since_epoch().count() );
+    return seed;
+}
+
 struct CataListener : Catch::TestEventListenerBase {
     using TestEventListenerBase::TestEventListenerBase;
 
@@ -257,7 +265,7 @@ struct CataListener : Catch::TestEventListenerBase {
         if( seed ) {
             rng_set_engine_seed( seed );
         } else {
-            rng_set_engine_seed( rng_get_first_seed() );
+            rng_set_engine_seed( default_seed() );
         }
         // Clear the message log so on test failures we see only messages from
         // during that test
@@ -459,18 +467,20 @@ int main( int argc, const char *argv[] )
         limitDebugLevel( limit_debug_level );
     }
 
+    // Use the platform independent random distributions, so a seed reproduces
+    // the same test run on every platform.
+    Random::set_portable_mode( true );
+
     // Set the seed for mapgen (the seed will also be reset before each test)
     const unsigned int seed = session.config().rngSeed();
-    if( seed ) {
-        rng_set_engine_seed( seed );
-    }
+    rng_set_engine_seed( seed ? seed : default_seed() );
     if( rng_seed_fuzz_iterations <= 1 ) {
         // If the run is terminated due to a crash during initialization, we won't
         // see the seed unless it's printed out in advance, so do that here.
         if( seed ) {
             DebugLog( D_INFO, DC_ALL ) << "Randomness seeded to: " << seed << std::endl;
         } else {
-            DebugLog( D_INFO, DC_ALL ) << "Default randomness seeded to: " << rng_get_first_seed() << std::endl;
+            DebugLog( D_INFO, DC_ALL ) << "Default randomness seeded to: " << default_seed() << std::endl;
         }
     }
 
@@ -528,7 +538,7 @@ int main( int argc, const char *argv[] )
         if( seed ) {
             DebugLog( D_INFO, DC_ALL ) << "Randomness seeded to: " << seed << std::endl;
         } else {
-            DebugLog( D_INFO, DC_ALL ) << "Default randomness seeded to: " << rng_get_first_seed() << std::endl;
+            DebugLog( D_INFO, DC_ALL ) << "Default randomness seeded to: " << default_seed() << std::endl;
         }
     }
 

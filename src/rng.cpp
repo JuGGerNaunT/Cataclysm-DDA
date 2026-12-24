@@ -1,8 +1,10 @@
 #include "rng.h"
 
 #include <algorithm>
-#include <chrono>
 #include <cmath>
+#include <cstdint>
+#include <string>
+#include <vector>
 
 #include "calendar.h"
 #include "cata_assert.h"
@@ -12,31 +14,50 @@
 
 unsigned int rng_bits()
 {
-    // Whole uint range.
-    static std::uniform_int_distribution<unsigned int> rng_uint_dist;
-    return rng_uint_dist( rng_get_engine() );
+    return Random::bits();
 }
 
 int rng( int lo, int hi )
 {
-    static std::uniform_int_distribution<int> rng_int_dist;
     if( lo > hi ) {
         std::swap( lo, hi );
     }
-    return rng_int_dist( rng_get_engine(), std::uniform_int_distribution<>::param_type( lo, hi ) );
+    return Random::uniform_int( lo, hi );
 }
 
 double rng_float( double lo, double hi )
 {
-    static std::uniform_real_distribution<double> rng_real_dist;
     if( lo > hi ) {
         std::swap( lo, hi );
     }
     if( std::isfinite( lo ) && std::isfinite( hi ) ) {
-        return rng_real_dist( rng_get_engine(), std::uniform_real_distribution<>::param_type( lo, hi ) );
+        return Random::uniform_real( lo, hi );
     }
     debugmsg( "rng_float called with nan/inf" );
     return 0;
+}
+
+int rng_poisson( double mean )
+{
+    return Random::poisson( mean );
+}
+
+int rng_binomial( int trials, double probability )
+{
+    return Random::binomial( trials, probability );
+}
+
+int rng_discrete( const std::vector<double> &weights )
+{
+    return Random::discrete( weights );
+}
+
+uint64_t rng_seeded_uint64( unsigned int seed, uint64_t lo, uint64_t hi )
+{
+    if( lo > hi ) {
+        std::swap( lo, hi );
+    }
+    return Random::seeded_uint64( seed, lo, hi );
 }
 
 units::angle random_direction()
@@ -79,28 +100,17 @@ float normal_roll_chance( float center, float stddev, float difficulty )
 
 double normal_roll( double mean, double stddev )
 {
-    static std::normal_distribution<double> rng_normal_dist;
-    // Clear cached state -- some implementations (Box-Muller) generate pairs
-    // and cache the spare, which survives engine re-seeding.
-    rng_normal_dist.reset();
-    return rng_normal_dist( rng_get_engine(), std::normal_distribution<>::param_type( mean, stddev ) );
+    return Random::normal( mean, stddev );
 }
 
 double exponential_roll( double lambda )
 {
-    static std::exponential_distribution<double> rng_exponential_dist;
-    rng_exponential_dist.reset();
-    return rng_exponential_dist( rng_get_engine(),
-                                 std::exponential_distribution<>::param_type( lambda ) );
+    return Random::exponential( lambda );
 }
 
 double chi_squared_roll( double trial_num )
 {
-    static std::chi_squared_distribution<double> rng_chi_squared_dist;
-    // chi_squared internally uses gamma_distribution which may cache state.
-    rng_chi_squared_dist.reset();
-    return rng_chi_squared_dist( rng_get_engine(),
-                                 std::chi_squared_distribution<>::param_type( trial_num ) );
+    return Random::chi_squared( trial_num );
 }
 
 double rng_exponential( double min, double mean )
@@ -170,17 +180,7 @@ std::vector<int> rng_sequence( size_t count, int lo, int hi, int seed )
     if( lo > hi ) {
         std::swap( lo, hi );
     }
-    std::vector<int> result;
-    result.reserve( count );
-
-    // NOLINTNEXTLINE(cata-determinism)
-    cata_default_random_engine eng( seed );
-    std::uniform_int_distribution<int> rng_int_dist;
-    const std::uniform_int_distribution<int>::param_type param( lo, hi );
-    for( size_t i = 0; i < count; i++ ) {
-        result.push_back( rng_int_dist( eng, param ) );
-    }
-    return result;
+    return Random::sequence( count, lo, hi, seed );
 }
 
 double rng_normal( double lo, double hi )
@@ -197,25 +197,9 @@ double rng_normal( double lo, double hi )
     return clamp( val, lo, hi );
 }
 
-cata_default_random_engine::result_type rng_get_first_seed()
-{
-    using rep = std::chrono::high_resolution_clock::rep;
-    static rep seed = std::chrono::high_resolution_clock::now().time_since_epoch().count();
-    return static_cast<cata_default_random_engine::result_type>( seed );
-}
-
-cata_default_random_engine &rng_get_engine()
-{
-    // NOLINTNEXTLINE(cata-determinism)
-    static cata_default_random_engine eng( rng_get_first_seed() );
-    return eng;
-}
-
 void rng_set_engine_seed( unsigned int seed )
 {
-    if( seed != 0 ) {
-        rng_get_engine().seed( seed );
-    }
+    Random::set_seed( seed );
 }
 
 std::string random_string( size_t length )

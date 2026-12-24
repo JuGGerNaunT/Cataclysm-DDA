@@ -577,7 +577,7 @@ void start_location::burn( const tripoint_abs_omt &omtstart, const size_t count,
             }
         }
     }
-    std::shuffle( valid.begin(), valid.end(), rng_get_engine() );
+    rng_shuffle( valid.begin(), valid.end() );
     for( size_t i = 0; i < std::min( count, valid.size() ); i++ ) {
         m.add_field( valid[i], fd_fire, 3 );
     }

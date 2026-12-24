@@ -11,7 +11,6 @@
 #include <memory>
 #include <optional>
 #include <queue>
-#include <random>
 #include <set>
 #include <string>
 #include <utility>
@@ -483,8 +482,7 @@ static std::vector<tripoint_bub_ms> shrapnel( map *m, const Creature *source,
         const tripoint_abs_ms abs_target = m->get_abs( target );
         Creature *critter = creatures.creature_at( abs_target );
         if( damage > 0 && critter && !critter->is_dead_state() ) {
-            std::poisson_distribution<> d( cloud.density );
-            int hits = d( rng_get_engine() );
+            int hits = rng_poisson( cloud.density );
             dealt_projectile_attack frag;
             frag.proj = proj;
             frag.shrapnel = true;
@@ -619,7 +617,7 @@ void _make_explosion( map *m, const Creature *source, const tripoint_bub_ms &p,
             int qty = shr.casing_mass * std::min( 1.0, shr.recovery / 100.0 ) /
                       to_gram( fragment_drop->weight );
             // Truncate to a random selection
-            std::shuffle( tiles.begin(), tiles.end(), rng_get_engine() );
+            rng_shuffle( tiles.begin(), tiles.end() );
             tiles.resize( std::min( static_cast<int>( tiles.size() ), qty ) );
 
             for( const tripoint_bub_ms &e : tiles ) {

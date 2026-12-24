@@ -72,7 +72,7 @@ dest_t _get_shuffled_point_set( std::unordered_set<tripoint_abs_ms> const &set )
 {
     dest_t ret;
     std::copy( set.begin(), set.end(), std::back_inserter( ret ) );
-    std::shuffle( ret.begin(), ret.end(), rng_get_engine() );
+    rng_shuffle( ret.begin(), ret.end() );
     return ret;
 }
 
