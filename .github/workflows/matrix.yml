@@ -104,7 +104,7 @@ jobs:
 
   varied_builds:
     needs: [ skip-duplicates-code, skip-duplicates-data, matrix-variables, compile-shaders ]
-    if: ${{ always() && (needs.compile-shaders.result == 'success' || needs.compile-shaders.result == 'skipped') }}
+    if: ${{ !cancelled() && (needs.compile-shaders.result == 'success' || needs.compile-shaders.result == 'skipped') }}
     strategy:
       fail-fast: ${{ fromJSON(needs.matrix-variables.outputs.fail_fast) }}
       max-parallel: ${{ fromJSON(needs.matrix-variables.outputs.max_parallel) }}
