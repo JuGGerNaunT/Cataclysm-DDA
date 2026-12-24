@@ -10,11 +10,15 @@
 #include "character.h"
 #include "coordinates.h"
 #include "enums.h"
+#include "explosion.h"
 #include "item.h"
 #include "item_location.h"
 #include "itype.h"
 #include "map.h"
 #include "map_helpers.h"
+#include "map_helpers_tests.h"
+#include "monattack.h"
+#include "monster.h"
 #include "player_helpers.h"
 #include "pocket_type.h"
 #include "point.h"
@@ -25,10 +29,17 @@
 #include "vehicle.h"
 #include "vpart_position.h"
 
+static const efftype_id effect_countdown( "countdown" );
+static const efftype_id effect_stunned( "stunned" );
+
+static const furn_str_id furn_f_rubble( "f_rubble" );
+
+static const itype_id itype_backpack( "backpack" );
 static const itype_id itype_chainsaw_on( "chainsaw_on" );
 static const itype_id itype_debug_backpack( "debug_backpack" );
 static const itype_id itype_flashlight_on( "flashlight_on" );
 static const itype_id itype_gasoline_lantern_on( "gasoline_lantern_on" );
+static const itype_id itype_grenade_act( "grenade_act" );
 static const itype_id itype_medium_battery_cell( "medium_battery_cell" );
 
 static const vproto_id vehicle_prototype_test_shopping_cart( "test_shopping_cart" );
@@ -139,4 +150,86 @@ TEST_CASE( "tool_power_consumption_rate", "[active_item]" )
     // Just a loose check, 9 - 10 hours runtime, based on the product page.
     CHECK( seconds_of_discharge > to_seconds<int>( 9_hours + 30_minutes ) );
     CHECK( seconds_of_discharge < to_seconds<int>( 10_hours ) );
+}
+
+static tripoint_bub_ms place_active_grenade( const bool on_rubble )
+{
+    clear_avatar();
+    clear_map_without_vision();
+    map &here = get_map();
+    const tripoint_bub_ms pos = get_avatar().pos_bub() + point( 20, 0 );
+    if( on_rubble ) {
+        REQUIRE( here.furn_set( pos, furn_f_rubble ) );
+    }
+    item grenade( itype_grenade_act );
+    grenade.activate();
+    here.add_item( pos, grenade );
+    REQUIRE( here.i_at( pos ).size() == 1 );
+    REQUIRE( here.i_at( pos ).only_item().active );
+    return pos;
+}
+
+TEST_CASE( "active_item_on_sealed_tile_finishes_its_countdown", "[active_item]" )
+{
+    const bool on_rubble = GENERATE( false, true );
+    CAPTURE( on_rubble );
+    const tripoint_bub_ms pos = place_active_grenade( on_rubble );
+    map &here = get_map();
+    monster &witness = spawn_test_monster( "mon_zombie", pos + point::east );
+
+    calendar::turn += itype_grenade_act->countdown_interval;
+    here.process_items();
+    explosion_handler::process_explosions();
+
+    CHECK( witness.get_hp() < witness.get_hp_max() );
+}
+
+TEST_CASE( "active_item_in_container_on_sealed_tile_finishes_its_countdown", "[active_item]" )
+{
+    const bool on_rubble = GENERATE( false, true );
+    CAPTURE( on_rubble );
+    clear_avatar();
+    clear_map_without_vision();
+    map &here = get_map();
+    const tripoint_bub_ms pos = get_avatar().pos_bub() + point( 20, 0 );
+    if( on_rubble ) {
+        REQUIRE( here.furn_set( pos, furn_f_rubble ) );
+    }
+    item grenade( itype_grenade_act );
+    grenade.activate();
+    item backpack( itype_backpack );
+    REQUIRE( backpack.put_in( grenade, pocket_type::CONTAINER ).success() );
+    here.add_item( pos, backpack );
+    REQUIRE( here.i_at( pos ).only_item().all_items_top().size() == 1 );
+    REQUIRE( here.i_at( pos ).only_item().all_items_top().front()->active );
+    monster &witness = spawn_test_monster( "mon_zombie", pos + point::east );
+
+    calendar::turn += itype_grenade_act->countdown_interval;
+    here.process_items();
+    explosion_handler::process_explosions();
+
+    CHECK( witness.get_hp() < witness.get_hp_max() );
+}
+
+TEST_CASE( "monster_bomb_on_sealed_tile_detonates", "[active_item]" )
+{
+    const bool on_rubble = GENERATE( false, true );
+    CAPTURE( on_rubble );
+    clear_avatar();
+    clear_map_without_vision();
+    map &here = get_map();
+    const tripoint_bub_ms pos = get_avatar().pos_bub() + point( 20, 0 );
+    if( on_rubble ) {
+        REQUIRE( here.furn_set( pos, furn_f_rubble ) );
+    }
+    monster &hack = spawn_test_monster( "mon_flashbang_hack", pos );
+    hack.add_effect( effect_countdown, 1_turns );
+
+    monster &witness = spawn_test_monster( "mon_zombie", pos + point::east );
+    REQUIRE_FALSE( witness.has_effect( effect_stunned ) );
+
+    mattack::kamikaze( &hack );
+    explosion_handler::process_explosions();
+
+    CHECK( witness.has_effect( effect_stunned ) );
 }
