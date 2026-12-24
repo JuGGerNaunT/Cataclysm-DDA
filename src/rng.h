@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <iterator>
@@ -16,7 +17,6 @@
 
 #include "coords_fwd.h"
 #include "units.h"
-#include "units_fwd.h"
 
 class map;
 class time_duration;

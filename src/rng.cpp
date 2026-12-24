@@ -4,7 +4,6 @@
 #include <cmath>
 #include <cstdint>
 #include <string>
-#include <utility>
 #include <vector>
 
 #include "calendar.h"
@@ -12,7 +11,6 @@
 #include "cata_utility.h"
 #include "debug.h"
 #include "units.h"
-#include "units_fwd.h"
 
 unsigned int rng_bits()
 {

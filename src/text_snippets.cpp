@@ -1,15 +1,15 @@
 #include "text_snippets.h"
 
 #include <algorithm>
+#include <cstddef>
 #include <cstdint>
-#include <list>
+#include <functional>
 #include <optional>
 #include <string>
 #include <unordered_map>
 #include <utility>
 #include <vector>
 
-#include "cata_path.h"
 #include "cata_utility.h"
 #include "debug.h"
 #include "dialogue.h"
@@ -249,11 +249,11 @@ bool snippet_library::has_snippet_with_id( const snippet_id &id ) const
 
 std::string snippet_library::expand( const std::string &str ) const
 {
-    size_t tag_begin = str.find( '<' );
+    std::size_t tag_begin = str.find( '<' );
     if( tag_begin == std::string::npos ) {
         return str;
     }
-    size_t tag_end = str.find( '>', tag_begin + 1 );
+    std::size_t tag_end = str.find( '>', tag_begin + 1 );
     if( tag_end == std::string::npos ) {
         return str;
     }

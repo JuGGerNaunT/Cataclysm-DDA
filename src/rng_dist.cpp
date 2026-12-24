@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <random>
 #include <vector>
@@ -255,7 +256,7 @@ int portable_rng::discrete( cata_default_random_engine &eng, const std::vector<d
     const double target = unit_interval( eng ) * total;
     double accumulated = 0.0;
     int last_positive = 0;
-    for( size_t i = 0; i < weights.size(); ++i ) {
+    for( std::size_t i = 0; i < weights.size(); ++i ) {
         if( weights[i] <= 0.0 ) {
             continue;
         }
@@ -430,14 +431,14 @@ uint64_t Random::seeded_uint64( unsigned int seed, uint64_t lo, uint64_t hi )
            platform_rng::seeded_uint64( seed, lo, hi );
 }
 
-std::vector<int> Random::sequence( size_t count, int lo, int hi, int seed )
+std::vector<int> Random::sequence( std::size_t count, int lo, int hi, int seed )
 {
     std::vector<int> result;
     result.reserve( count );
 
     // NOLINTNEXTLINE(cata-determinism)
     cata_default_random_engine eng( seed );
-    for( size_t i = 0; i < count; i++ ) {
+    for( std::size_t i = 0; i < count; i++ ) {
         result.push_back( portable_mode ? portable_rng::uniform_int( eng, lo, hi ) :
                           platform_rng::uniform_int( eng, lo, hi ) );
     }
