@@ -1586,7 +1586,8 @@ void overmap::move_hordes()
             for( const tripoint_abs_ms &candidate :
                  squares_closer_to( mon->first, mon->second.destination ) ) {
                 // Just filter out cross-level candidates for now.
-                if( candidate.z() == mon->first.z() && overmap_buffer.passable( candidate ) ) {
+                if( candidate.z() == mon->first.z() && overmap_buffer.passable( candidate ) &&
+                    migrating_hordes.count( candidate ) == 0 ) {
                     viable_candidates.push_back( candidate );
                 }
             }
