@@ -3885,3 +3885,18 @@ TEST_CASE( "npc_storing_wielded_bucket_of_water_in_container", "[npc][liquid]" )
     CHECK( count_on_tile( guy.pos_bub(), itype_bucket ) == 1 );
     CHECK( water_in_buckets_on_tile( guy.pos_bub() ) == 2 );
 }
+
+TEST_CASE( "npc_obtaining_bucket_of_water_from_the_ground", "[npc][liquid]" )
+{
+    drink_setup();
+    npc &guy = spawn_follower( leader_pos + tripoint( 2, 0, 0 ) );
+    guy.worn.wear_item( guy, item( itype_backpack ), false, false );
+    item &on_ground = get_map().add_item( guy.pos_bub(), create_bucket_of_water( 2 ) );
+    item_location from_ground( map_cursor( guy.pos_abs() ), &on_ground );
+
+    from_ground.obtain( guy );
+
+    CHECK( !guy.has_item_with( is_bucket ) );
+    CHECK( count_on_tile( guy.pos_bub(), itype_bucket ) == 1 );
+    CHECK( water_in_buckets_on_tile( guy.pos_bub() ) == 2 );
+}
