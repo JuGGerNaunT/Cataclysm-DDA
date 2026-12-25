@@ -12,9 +12,10 @@
 #include "craft_reservation.h"
 #include "field.h"
 #include "game.h"
-#include "mapbuffer.h"
 #include "map.h"
 #include "map_scale_constants.h"
+#include "mapbuffer.h"
+#include "memory_fast.h"
 #include "npc.h"
 #include "overmapbuffer.h"
 #include "point.h"
@@ -84,12 +85,14 @@ void clear_creatures()
 void clear_npcs()
 {
     map &here = get_map();
-    // Reload to ensure that all active NPCs are in the overmap_buffer.
-    g->reload_npcs();
     for( npc &n : g->all_npcs() ) {
-        n.die( & here, nullptr );
+        n.die( &here, nullptr );
     }
     g->cleanup_dead();
+    for( const shared_ptr_fast<npc> &n : overmap_buffer.get_overmap_npcs() ) {
+        g->remove_npc_follower( n->getID() );
+        overmap_buffer.remove_npc( n->getID() );
+    }
 }
 
 void clear_fields( const int zlevel )
