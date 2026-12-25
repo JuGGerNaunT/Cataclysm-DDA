@@ -1915,9 +1915,13 @@ void item_pocket::overflow( map &here, const tripoint_bub_ms &pos, const item_lo
 void item_pocket::on_pickup( Character &guy, const item_location &parent_container )
 {
     if( will_spill() ) {
+        const bool located = static_cast<bool>( parent_container );
         while( !empty() ) {
             handle_liquid_or_spill( guy, parent_container );
-            // can't put down carried container, so spill what's left
+            if( located && !parent_container ) {
+                return;
+            }
+            // npc couldn't handle the rest of the liquid, so spill it
             if( guy.is_npc() && !empty() ) {
                 spill_contents( guy.pos_bub() );
             }

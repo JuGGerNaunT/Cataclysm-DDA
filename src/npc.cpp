@@ -1628,7 +1628,7 @@ void npc::stow_item( item &it )
         // otherwise drop it.
     } else if( can_stash( it ) ) {
         item_location ret = i_add( remove_item( it ), true, nullptr, nullptr, true, false );
-        if( avatar_sees ) {
+        if( avatar_sees && ret ) {
             add_msg_if_npc( m_info, _( "<npcname> puts away the %s." ), ret->tname() );
         }
         mod_moves( -item_handling_cost( it ) );

@@ -1494,7 +1494,11 @@ void item::on_pickup( Character &p )
         handle_pickup_ownership( p );
     }
 
-    contents.on_pickup( p, item_location::form_loc_recursive( p, *this ) );
+    const item_location loc = item_location::form_loc_recursive( p, *this );
+    contents.on_pickup( p, loc );
+    if( !loc ) {
+        return;
+    }
 
     p.flag_encumbrance();
     p.on_item_acquire( item_location::form_loc_recursive( p, *this ) );
