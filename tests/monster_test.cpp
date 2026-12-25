@@ -6,12 +6,14 @@
 #include <filesystem>
 #include <fstream>
 #include <functional>
+#include <initializer_list>
 #include <map>
 #include <memory>
 #include <optional>
 #include <sstream>
 #include <string>
 #include <set>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -1204,6 +1206,69 @@ TEST_CASE( "failed_horde_placement_preserves_entity", "[monster][hordes]" )
         CHECK( overmap_buffer.entity_at( abs_pos ) == nullptr );
         CHECK( get_creature_tracker().creature_at<monster>( abs_pos ) != nullptr );
     }
+}
+
+static void store_horde_monster( const tripoint_abs_ms &from, const tripoint_abs_ms &destination )
+{
+    monster critter( mon_test_zombie );
+    critter.set_pos_abs_only( from );
+    overmap_buffer.despawn_monster( critter );
+    overmap_buffer.alert_entity( from, destination, 100 );
+    horde_entity *entity = overmap_buffer.entity_at( from );
+    REQUIRE( entity != nullptr );
+    REQUIRE( entity->monster_data != nullptr );
+    REQUIRE( entity->is_active() );
+}
+
+static int count_horde_entities( const tripoint_abs_ms &tile )
+{
+    int count = 0;
+    for( std::unordered_map<tripoint_abs_ms, horde_entity> *group :
+         overmap_buffer.hordes_at( project_to<coords::omt>( tile ) ) ) {
+        count += static_cast<int>( group->count( tile ) );
+    }
+    return count;
+}
+
+TEST_CASE( "horde_entities_meeting_on_one_tile", "[monster][hordes]" )
+{
+    clear_map_and_put_player_underground();
+    overmap_buffer.clear_mongroups();
+    map &here = get_map();
+
+    const tripoint_abs_ms meeting = here.get_abs( tripoint_bub_ms{ -12, 66, 0 } );
+    const tripoint_abs_ms first_start = meeting + point( -2, 0 );
+    const tripoint_abs_ms second_start = meeting + point( 0, -2 );
+
+    for( const tripoint_abs_ms &tile : {
+             first_start, meeting + point::west, second_start, meeting + point::north, meeting
+         } ) {
+        overmap_buffer.set_passable( tile, true );
+        REQUIRE_FALSE( here.inbounds( tile ) );
+    }
+
+    store_horde_monster( first_start, meeting + point( 4, 0 ) );
+    store_horde_monster( second_start, meeting + point( 0, 4 ) );
+
+    int num_steps = 0;
+    while( count_horde_entities( meeting ) == 0 && num_steps < 20 ) {
+        ++num_steps;
+        overmap_buffer.move_hordes();
+        calendar::turn += 1_turns;
+    }
+    CAPTURE( num_steps );
+    REQUIRE( g->num_creatures() == 1 );
+
+    get_player_character().setpos( here, tripoint_bub_ms{ 60, 66, 0 } );
+    g->place_player( tripoint_bub_ms{ 59, 66, 0 } );
+    REQUIRE( here.inbounds( meeting ) );
+    int zombies = 0;
+    for( monster &critter : g->all_monsters() ) {
+        if( critter.type->id == mon_test_zombie ) {
+            ++zombies;
+        }
+    }
+    CHECK( zombies == 2 );
 }
 
 TEST_CASE( "obstacles_placed_on_map_are_present_in_overmap", "[map][hordes]" )
