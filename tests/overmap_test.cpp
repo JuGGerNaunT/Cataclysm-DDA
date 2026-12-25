@@ -701,7 +701,7 @@ TEST_CASE( "overmap_terrain_coverage", "[overmap][slow]" )
         }
 
         if( !filtered.empty() ) {
-            overmap_buffer.reset();
+            overmap_buffer.clear();
             overmap_special_batch custom_batch( overmap_origin, filtered );
             for( const point_abs_om &om_cur :
                  closest_points_first( overmap_origin, 0, 9 ) ) {
@@ -795,7 +795,9 @@ TEST_CASE( "overmap_terrain_coverage", "[overmap][slow]" )
               "/data/mods/TEST_DATA/overmap_terrain_coverage_test/overmap_terrain_coverage_whitelist.json "
               "intended for terrains that sometimes spawn, but cannot be expected to spawn "
               "reliably enough for this test." );
-        CHECK( num_missing == 0 );
+        if( num_missing > 0 ) {
+            FAIL_CHECK( num_missing << " terrains were never generated: " << missing_oter_type_ids );
+        }
     }
 
     if( !enable_item_demographics ) {
