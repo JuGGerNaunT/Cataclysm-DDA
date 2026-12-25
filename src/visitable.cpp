@@ -692,9 +692,10 @@ const
     return VisitResponse::NEXT;
 }
 
-static VisitResponse visit_furniture_pseudo_items( map *here,
+static VisitResponse visit_items_internal( map *here,
         const tripoint_bub_ms p, const std::function<VisitResponse( const item_location & )> &func )
 {
+    // check furniture pseudo items
     if( here->furn( p ) != furn_str_id::NULL_ID() ) {
         itype_id it_id = here->furn( p )->crafting_pseudo_item;
         if( it_id.is_valid() ) {
@@ -704,12 +705,13 @@ static VisitResponse visit_furniture_pseudo_items( map *here,
             }
         }
     }
-    return VisitResponse::NEXT;
-}
 
-static VisitResponse visit_stack_items( map *here,
-                                        const tripoint_bub_ms p, const std::function<VisitResponse( const item_location & )> &func )
-{
+    // skip inaccessible items
+    if( here->has_flag( ter_furn_flag::TFLAG_SEALED, p ) &&
+        !here->has_flag( ter_furn_flag::TFLAG_LIQUIDCONT, p ) ) {
+        return VisitResponse::NEXT;
+    }
+
     for( item &e : here->i_at( p ) ) {
         if( visit_internal( func, item_location( map_cursor( here, p ), &e ) ) == VisitResponse::ABORT ) {
             return VisitResponse::ABORT;
@@ -718,42 +720,12 @@ static VisitResponse visit_stack_items( map *here,
     return VisitResponse::NEXT;
 }
 
-static VisitResponse visit_all_items( map *here,
-                                      const tripoint_bub_ms p, const std::function<VisitResponse( const item_location & )> &func )
-{
-    if( visit_furniture_pseudo_items( here, p, func ) == VisitResponse::ABORT ) {
-        return VisitResponse::ABORT;
-    }
-
-    return visit_stack_items( here, p, func );
-}
-
-static VisitResponse visit_accessible_items( map *here,
-        const tripoint_bub_ms p, const std::function<VisitResponse( const item_location & )> &func )
-{
-    if( visit_furniture_pseudo_items( here, p, func ) == VisitResponse::ABORT ) {
-        return VisitResponse::ABORT;
-    }
-
-    // skip inaccessible items
-    if( here->has_flag( ter_furn_flag::TFLAG_SEALED, p ) &&
-        !here->has_flag( ter_furn_flag::TFLAG_LIQUIDCONT, p ) ) {
-        return VisitResponse::NEXT;
-    }
-
-    return visit_stack_items( here, p, func );
-}
-
 /** @relates visitable */
 VisitResponse map_cursor::visit_items(
     const std::function<VisitResponse( const item_location & )> &func ) const
 {
     if( get_map().inbounds( pos_bub() ) ) {
-        if( only_accessible_ ) {
-            return visit_accessible_items( &get_map(), pos_bub(), func );
-        } else {
-            return visit_all_items( &get_map(), pos_bub(), func );
-        }
+        return visit_items_internal( &get_map(), pos_bub(), func );
     } else {
         tinymap here; // Tinymap is sufficient. Only looking at single location, so no Z level need.
         // pos returns the pos_bub location of the target relative to the reality bubble
@@ -762,11 +734,7 @@ VisitResponse map_cursor::visit_items(
         const tripoint_abs_ms abs_pos = pos_abs();
         here.load( project_to<coords::omt>( abs_pos ), false );
         tripoint_omt_ms p = here.get_omt( abs_pos );
-        if( only_accessible_ ) {
-            return visit_accessible_items( here.cast_to_map(), rebase_bub( p ), func );
-        } else {
-            return visit_all_items( here.cast_to_map(), rebase_bub( p ), func );
-        }
+        return visit_items_internal( here.cast_to_map(), rebase_bub( p ), func );
     }
 }
 
