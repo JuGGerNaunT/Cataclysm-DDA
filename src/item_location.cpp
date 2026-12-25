@@ -1701,7 +1701,7 @@ std::optional<item_location> item_location::try_form_loc( Character *you, map *h
         return form_loc_recursive( who, it );
     }
     if( here ) {
-        map_cursor mc( here, p );
+        map_cursor mc( here, p, false );
         if( mc.has_item( it ) ) {
             return form_loc_recursive( mc, it );
         }
