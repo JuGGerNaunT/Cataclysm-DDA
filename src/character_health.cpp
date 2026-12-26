@@ -2533,10 +2533,20 @@ void Character::vomit()
 weighted_int_list<mutation_category_id> Character::get_vitamin_weighted_categories() const
 {
     weighted_int_list<mutation_category_id> weighted_output;
+    // Add in name order: the map order differs between builds, and it decides what a roll picks.
+    std::vector<mutation_category_id> categories;
     for( const auto &elem : mutation_category_trait::get_all() ) {
+        categories.push_back( elem.first );
+    }
+    std::sort( categories.begin(), categories.end(), []( const mutation_category_id & lhs,
+    const mutation_category_id & rhs ) {
+        return lhs.str() < rhs.str();
+    } );
+    for( const mutation_category_id &cat : categories ) {
+        const vitamin_id &vitamin = mutation_category_trait::get_category( cat ).vitamin;
         add_msg_debug( debugmode::DF_MUTATION, "get_vitamin_weighted_categories: category %s weight %d",
-                       elem.second.id.c_str(), vitamin_get( elem.second.vitamin ) );
-        weighted_output.add( elem.first, vitamin_get( elem.second.vitamin ) );
+                       cat.c_str(), vitamin_get( vitamin ) );
+        weighted_output.add( cat, vitamin_get( vitamin ) );
     }
     return weighted_output;
 }

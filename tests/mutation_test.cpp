@@ -177,13 +177,28 @@ TEST_CASE( "mutation_category_strength_based_on_current_mutations", "[mutations]
            dummy.mutation_category_level[mutation_category_RAPTOR] );
 }
 
+// The category map is ordered differently in different builds, so visit the categories by name to
+// run the sections in the same order everywhere.
+static std::vector<mutation_category_id> categories_by_name()
+{
+    std::vector<mutation_category_id> categories;
+    for( const std::pair<const mutation_category_id, mutation_category_trait> &cat :
+         mutation_category_trait::get_all() ) {
+        categories.push_back( cat.first );
+    }
+    std::sort( categories.begin(), categories.end(), []( const mutation_category_id & lhs,
+    const mutation_category_id & rhs ) {
+        return lhs.str() < rhs.str();
+    } );
+    return categories;
+}
+
 // If character has all available mutations in a category (pre- or post-threshold), that should be
 // their strongest/highest category. This test verifies that expectation for every category.
 TEST_CASE( "Having_all_mutations_give_correct_highest_category", "[mutations][strongest]" )
 {
-    for( const std::pair<const mutation_category_id, mutation_category_trait> &cat :
-         mutation_category_trait::get_all() ) {
-        const mutation_category_trait &cur_cat = cat.second;
+    for( const mutation_category_id &category : categories_by_name() ) {
+        const mutation_category_trait &cur_cat = mutation_category_trait::get_category( category );
         const std::string cat_str = cur_cat.id.str();
         if( cat_str == "ANY" ) {
             continue;
@@ -234,9 +249,8 @@ TEST_CASE( "Having_all_pre-threshold_mutations_gives_a_sensible_threshold_breach
 {
     const int BREACH_POWER_MIN = 55;
 
-    for( const std::pair<const mutation_category_id, mutation_category_trait> &cat :
-         mutation_category_trait::get_all() ) {
-        const mutation_category_trait &cur_cat = cat.second;
+    for( const mutation_category_id &category : categories_by_name() ) {
+        const mutation_category_trait &cur_cat = mutation_category_trait::get_category( category );
         const mutation_category_id &cat_id = cur_cat.id;
         if( cur_cat.threshold_mut.is_empty() ) {
             continue;

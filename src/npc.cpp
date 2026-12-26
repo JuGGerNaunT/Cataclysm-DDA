@@ -756,7 +756,13 @@ void npc::randomize( const npc_class_id &type, const npc_template_id &tem_id )
     generate_personality_traits();
 
     // Run mutation rounds
-    for( const auto &mr : myclass->mutation_rounds ) {
+    // In name order: the map order differs between builds, and each round draws random numbers.
+    std::vector<std::pair<mutation_category_id, distribution>> mutation_rounds(
+                myclass->mutation_rounds.begin(), myclass->mutation_rounds.end() );
+    std::sort( mutation_rounds.begin(), mutation_rounds.end(), []( const auto & lhs, const auto & rhs ) {
+        return lhs.first.str() < rhs.first.str();
+    } );
+    for( const auto &mr : mutation_rounds ) {
         int rounds = mr.second.roll();
         for( int i = 0; i < rounds; ++i ) {
             mutate_category( mr.first );
