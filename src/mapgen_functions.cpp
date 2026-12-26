@@ -1202,10 +1202,6 @@ void mapgen_lake_shore( mapgendata &dat )
         return id.obj().is_lake() || id == river_center;
     };
 
-    const auto is_shore = [&]( const oter_id & id ) {
-        return id.obj().is_lake_shore();
-    };
-
     const auto is_river_bank = [&]( const oter_id & id ) {
         return id != river_center && id.obj().is_river();
     };
@@ -1280,11 +1276,6 @@ void mapgen_lake_shore( mapgendata &dat )
     //
     // At the end of all this, we'll have our basic four point polygon that we'll then inspect and use
     // to create the line-segments that will form our shoreline, but more on in a bit.
-
-    const bool n_shore = is_shore( dat.north() );
-    const bool e_shore = is_shore( dat.east() );
-    const bool s_shore = is_shore( dat.south() );
-    const bool w_shore = is_shore( dat.west() );
 
     const bool n_river_bank = is_river_bank( dat.north() );
     const bool e_river_bank = is_river_bank( dat.east() );
@@ -1371,15 +1362,15 @@ void mapgen_lake_shore( mapgendata &dat )
         }
     }
 
-    // This section is about pushing the corners inward when we've got a lake in the corner that
-    // either has lake adjacent to it and us, or more shore adjacent to it and us. Note that in the
-    // case of having two shores adjacent, we end up adding a new line segment that isn't part of
-    // our original set--we end up cutting the corner off our polygonal box.
+    // This section is about pushing the corners inward when we've got a lake in the corner and
+    // lake either on both sides of that corner or on neither. Note that in the latter case we
+    // end up adding a new line segment that isn't part of our original set--we end up cutting
+    // the corner off our polygonal box.
     if( nw_lake ) {
         if( n_lake && w_lake ) {
             nw.x() += sector_length / 2;
             nw.y() += sector_length / 2;
-        } else if( ( n_shore || n_river_bank ) && ( w_shore || w_river_bank ) ) {
+        } else if( !n_lake && !w_lake ) {
             point_bub_ms n = nw_corner;
             point_bub_ms w = nw_corner;
 
@@ -1405,7 +1396,7 @@ void mapgen_lake_shore( mapgendata &dat )
         if( n_lake && e_lake ) {
             ne.x() -= sector_length / 2;
             ne.y() += sector_length / 2;
-        } else if( ( n_shore || n_river_bank ) && ( e_shore || e_river_bank ) ) {
+        } else if( !n_lake && !e_lake ) {
             point_bub_ms n = ne_corner;
             point_bub_ms e = ne_corner;
 
@@ -1431,7 +1422,7 @@ void mapgen_lake_shore( mapgendata &dat )
         if( s_lake && w_lake ) {
             sw.x() += sector_length / 2;
             sw.y() -= sector_length / 2;
-        } else if( ( s_shore || s_river_bank ) && ( w_shore || w_river_bank ) ) {
+        } else if( !s_lake && !w_lake ) {
             point_bub_ms s = sw_corner;
             point_bub_ms w = sw_corner;
 
@@ -1457,7 +1448,7 @@ void mapgen_lake_shore( mapgendata &dat )
         if( s_lake && e_lake ) {
             se.x() -= sector_length / 2;
             se.y() -= sector_length / 2;
-        } else if( ( s_shore || s_river_bank ) && ( e_shore || e_river_bank ) ) {
+        } else if( !s_lake && !e_lake ) {
             point_bub_ms s = se_corner;
             point_bub_ms e = se_corner;
 
@@ -1663,10 +1654,6 @@ void mapgen_ocean_shore( mapgendata &dat )
         return id.obj().is_ocean() || id == river_center;
     };
 
-    const auto is_shore = [&]( const oter_id & id ) {
-        return id.obj().is_ocean_shore();
-    };
-
     const auto is_river_bank = [&]( const oter_id & id ) {
         return id != river_center && id.obj().is_river();
     };
@@ -1690,11 +1677,6 @@ void mapgen_ocean_shore( mapgendata &dat )
     }
 
     // See detail above in lake version
-
-    const bool n_shore = is_shore( dat.north() );
-    const bool e_shore = is_shore( dat.east() );
-    const bool s_shore = is_shore( dat.south() );
-    const bool w_shore = is_shore( dat.west() );
 
     const bool n_river_bank = is_river_bank( dat.north() );
     const bool e_river_bank = is_river_bank( dat.east() );
@@ -1786,7 +1768,7 @@ void mapgen_ocean_shore( mapgendata &dat )
         if( n_ocean && w_ocean ) {
             nw.x() += sector_length / 2;
             nw.y() += sector_length / 2;
-        } else if( ( n_shore || n_river_bank ) && ( w_shore || w_river_bank ) ) {
+        } else if( !n_ocean && !w_ocean ) {
             point_bub_ms n = nw_corner;
             point_bub_ms w = nw_corner;
 
@@ -1817,7 +1799,7 @@ void mapgen_ocean_shore( mapgendata &dat )
         if( n_ocean && e_ocean ) {
             ne.x() -= sector_length / 2;
             ne.y() += sector_length / 2;
-        } else if( ( n_shore || n_river_bank ) && ( e_shore || e_river_bank ) ) {
+        } else if( !n_ocean && !e_ocean ) {
             point_bub_ms n = ne_corner;
             point_bub_ms e = ne_corner;
 
@@ -1849,7 +1831,7 @@ void mapgen_ocean_shore( mapgendata &dat )
         if( s_ocean && w_ocean ) {
             sw.x() += sector_length / 2;
             sw.y() -= sector_length / 2;
-        } else if( ( s_shore || s_river_bank ) && ( w_shore || w_river_bank ) ) {
+        } else if( !s_ocean && !w_ocean ) {
             point_bub_ms s = sw_corner;
             point_bub_ms w = sw_corner;
 
@@ -1880,7 +1862,7 @@ void mapgen_ocean_shore( mapgendata &dat )
         if( s_ocean && e_ocean ) {
             se.x() -= sector_length / 2;
             se.y() -= sector_length / 2;
-        } else if( ( s_shore || s_river_bank ) && ( e_shore || e_river_bank ) ) {
+        } else if( !s_ocean && !e_ocean ) {
             point_bub_ms s = se_corner;
             point_bub_ms e = se_corner;
 
