@@ -203,6 +203,7 @@ jobs:
 
     name: ${{ matrix.title }}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 180
     env:
         ZSTD_CLEVEL: 17
         CMAKE: ${{ matrix.cmake }}
