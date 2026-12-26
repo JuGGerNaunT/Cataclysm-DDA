@@ -662,11 +662,9 @@ void map::spawn_monsters_submap_group( const tripoint_rel_sm &gp, mongroup &grou
     group.clear();
 }
 
-void map::spawn_monsters_submap( const tripoint_rel_sm &gp, bool ignore_sight, bool spawn_nonlocal )
+void map::spawn_monsters_submap( const tripoint_rel_sm &gp, bool ignore_sight )
 {
     const tripoint_abs_sm submap_pos( gp + abs_sub.xy() );
-    // Load unloaded monsters
-    overmap_buffer.spawn_monster( submap_pos, spawn_nonlocal );
     // Only spawn new monsters after existing monsters are loaded.
     std::vector<mongroup *> groups = overmap_buffer.groups_at( submap_pos );
     for( mongroup *&mgp : groups ) {
@@ -747,7 +745,14 @@ void map::spawn_monsters( bool ignore_sight, bool spawn_nonlocal )
     for( gz = zmin; gz <= zmax; gz++ ) {
         for( gx = 0; gx < my_MAPSIZE; gx++ ) {
             for( gy = 0; gy < my_MAPSIZE; gy++ ) {
-                spawn_monsters_submap( gp, ignore_sight, spawn_nonlocal );
+                overmap_buffer.spawn_monster( tripoint_abs_sm( gp + abs_sub.xy() ), spawn_nonlocal );
+            }
+        }
+    }
+    for( gz = zmin; gz <= zmax; gz++ ) {
+        for( gx = 0; gx < my_MAPSIZE; gx++ ) {
+            for( gy = 0; gy < my_MAPSIZE; gy++ ) {
+                spawn_monsters_submap( gp, ignore_sight );
             }
         }
     }
