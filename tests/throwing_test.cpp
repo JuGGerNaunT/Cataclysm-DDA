@@ -22,6 +22,7 @@
 #include "point.h"
 #include "projectile.h"
 #include "ranged.h"
+#include "rng.h"
 #include "test_statistics.h"
 #include "type_id.h"
 
@@ -98,6 +99,7 @@ static void test_throwing_player_versus(
     const int min_throws = min_throw_test_iterations,
     int max_throws = max_throw_test_iterations )
 {
+    rng_set_engine_seed( 4242424242 );
     const tripoint_bub_ms monster_start = { 30 + range, 30, 0 };
     const tripoint_bub_ms player_start = { 30, 30, 0 };
     bool hit_thresh_met = false;
@@ -245,6 +247,7 @@ static void test_player_kills_monster(
     Character &you, const std::string &mon_id, const itype_id &item_id, const int range,
     const int dist_thresh, const throw_test_pstats &pstats, const int iterations )
 {
+    rng_set_engine_seed( 4242424242 );
     const tripoint_bub_ms monster_start = { 30 + range, 30, 0 };
     const tripoint_bub_ms player_start = { 30, 30, 0 };
     int failure_turns = -1;
