@@ -274,6 +274,10 @@ static void test_player_kills_monster(
 
             ++turns;
             mon.process_turn();
+            if( mon.is_dead() ) {
+                mon_is_dead = true;
+                break;
+            }
             mon.set_dest( you.pos_abs() );
             while( mon.get_moves() > 0 ) {
                 mon.move();
