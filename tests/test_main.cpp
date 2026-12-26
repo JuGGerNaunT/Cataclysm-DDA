@@ -5,6 +5,7 @@
 #define CATCH_CONFIG_RUNNER
 #include <algorithm>
 #include <chrono>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <exception>
@@ -45,6 +46,8 @@
 #include "map.h"
 #include "messages.h"
 #include "mission.h"
+#include "monster.h"
+#include "mtype.h"
 #include "options.h"
 #include "overmap.h"
 #include "overmapbuffer.h"
@@ -220,6 +223,31 @@ unsigned int default_seed()
     return seed;
 }
 
+// Name of the running test case, for the STATE| lines.
+static std::string current_test;
+
+// One line per test section, to compare two runs and find where they diverge.
+static void print_state( const Catch::SectionStats &stats, bool game_initialized )
+{
+    uint64_t monsters_hash = 0;
+    int monsters_count = 0;
+    if( game_initialized ) {
+        for( const monster &critter : g->all_monsters() ) {
+            uint64_t hash = 14695981039346656037ULL;
+            for( const char c : critter.type->id.str() + critter.pos_abs().to_string_writable() ) {
+                hash = ( hash ^ static_cast<unsigned char>( c ) ) * 1099511628211ULL;
+            }
+            monsters_hash += hash;
+            ++monsters_count;
+        }
+    }
+    // Starts with a newline because log output does not always end its line.
+    std::cout << "\nSTATE|" << current_test << "|" << stats.sectionInfo.name
+              << "|hash " << Random::history_hash() << "|draws " << Random::history_count()
+              << "|asserts " << stats.assertions.total()
+              << "|monsters " << monsters_count << " " << monsters_hash << std::endl;
+}
+
 struct CataListener : Catch::TestEventListenerBase {
     using TestEventListenerBase::TestEventListenerBase;
 
@@ -254,8 +282,15 @@ struct CataListener : Catch::TestEventListenerBase {
                 // NOLINTNEXTLINE(cata-tests-must-restore-global-state)
                 error_during_initialization = debug_has_error_been_observed();
                 DebugLog( D_INFO, DC_ALL ) << "Game data loaded" << std::endl;
+                std::cout << "\nSTATE|game data load|hash " << Random::history_hash()
+                          << "|draws " << Random::history_count() << std::endl;
             }
         }
+        // Not per section: a nested section must not drop the draws made before it.
+        current_test = testInfo.name;
+        Random::reset_history();
+        // Set CATA_RNG_TRACE to print every random value drawn by the test cases.
+        Random::set_trace( std::getenv( "CATA_RNG_TRACE" ) != nullptr );
     }
 
     void sectionStarting( Catch::SectionInfo const &sectionInfo ) override {
@@ -274,6 +309,7 @@ struct CataListener : Catch::TestEventListenerBase {
 
     void sectionEnded( Catch::SectionStats const &sectionStats ) override {
         TestEventListenerBase::sectionEnded( sectionStats );
+        print_state( sectionStats, game_initialized );
         if( !sectionStats.assertions.allPassed() ||
             m_config->includeSuccessfulResults() ) {
             std::vector<std::pair<std::string, std::string>> messages =
@@ -294,6 +330,7 @@ struct CataListener : Catch::TestEventListenerBase {
 
     void testCaseEnded( Catch::TestCaseStats const &testCaseStats ) override {
         TestEventListenerBase::testCaseEnded( testCaseStats );
+        Random::set_trace( false );
         if( !game_initialized ) {
             return;
         }

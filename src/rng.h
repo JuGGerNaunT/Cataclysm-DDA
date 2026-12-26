@@ -33,6 +33,14 @@ class Random
         // Off by default: the standard library distributions are used.
         static void set_portable_mode( bool portable );
         static void set_seed( unsigned int seed );
+
+        // Debugging aid for finding where two runs diverge: a running hash over every
+        // value generated, with the function and its parameters.
+        static void reset_history();
+        static uint64_t history_hash();
+        static uint64_t history_count();
+        // Print every generated value to stdout.
+        static void set_trace( bool trace );
         static unsigned int bits();
         static int uniform_int( int lo, int hi );
         static double uniform_real( double lo, double hi );
@@ -64,16 +72,25 @@ class Random
         {
             public:
                 // NOLINTNEXTLINE(cata-determinism)
-                snapshot() : saved( engine() ) {}
+                snapshot() : saved( engine() ), saved_hash( hash ), saved_count( count ) {}
                 void restore() const {
                     engine() = saved;
+                    hash = saved_hash;
+                    count = saved_count;
                 }
             private:
                 cata_default_random_engine saved;
+                uint64_t saved_hash;
+                uint64_t saved_count;
         };
 
     private:
+        static constexpr uint64_t initial_hash = 14695981039346656037ULL;
         inline static bool portable_mode = false;
+        inline static bool tracing = false;
+        inline static uint64_t hash = initial_hash;
+        inline static uint64_t count = 0;
+        static void record( const char *kind, double a, double b, double result );
         static cata_default_random_engine &engine();
 };
 
