@@ -53,6 +53,7 @@
 #include "recipe_dictionary.h"
 #include "requirements.h"
 #include "ret_val.h"
+#include "rng.h"
 #include "skill.h"
 #include "string_formatter.h"
 #include "temp_crafting_inventory.h"
@@ -815,6 +816,7 @@ static void test_fail_scenario( const std::string &scen, const recipe_id &rid, i
     }
 
     // The chance of failing the craft based on doing the craft roll many times
+    rng_set_engine_seed( 4242424242 );
     float chance = craft_aggregate_fail_chance( rid );
     // The chance of failing the craft as calculated by math
     float calculated = ( 1.f - player_character.recipe_success_chance( rec ) ) * 100;
