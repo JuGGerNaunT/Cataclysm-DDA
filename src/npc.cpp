@@ -1337,9 +1337,14 @@ std::pair<skill_id, int> npc::best_combat_skill( combat_skills subset, bool rand
             skill_subset.emplace_back( p );
         }
     }
-    std::sort( skill_subset.begin(), skill_subset.end(), []( std::pair<skill_id, SkillLevel> &s1,
-    std::pair<skill_id, SkillLevel> &s2 ) {
-        return s1.second.level() > s2.second.level();
+    // Break ties by name: the map order depends on when each id was interned, which differs
+    // between builds, and the random pick below must not depend on it.
+    std::sort( skill_subset.begin(), skill_subset.end(), []( const std::pair<skill_id, SkillLevel> &s1,
+    const std::pair<skill_id, SkillLevel> &s2 ) {
+        if( s1.second.level() != s2.second.level() ) {
+            return s1.second.level() > s2.second.level();
+        }
+        return s1.first.str() < s2.first.str();
     } );
     highest_level = skill_subset.front().second.level();
 
