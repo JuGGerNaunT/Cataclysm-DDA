@@ -162,7 +162,7 @@ jobs:
         fi
 
   clang-tidy-result:
-    if: ${{ always() }}
+    if: ${{ !cancelled() }}
     needs: [run-clang-tidy]
     runs-on: ubuntu-latest
     steps:
