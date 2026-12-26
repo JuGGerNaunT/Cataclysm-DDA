@@ -26,6 +26,7 @@
 #include "pimpl.h"
 #include "player_helpers.h"
 #include "point.h"
+#include "rng.h"
 #include "test_statistics.h"
 #include "type_id.h"
 #include "units.h"
@@ -234,6 +235,7 @@ TEST_CASE( "monster_throwing_sanity_test", "[throwing] [balance]" )
         statistics<int> damage_dealt;
         statistics<bool> hits;
         epsilon_threshold threshold{ expected_damage, 2.5 };
+        rng_set_engine_seed( 4242424242 );
         do {
             you.set_all_parts_hp_to_max();
             you.set_stamina( you.get_stamina_max() ); // Resets stamina so dummy can keep dodging
