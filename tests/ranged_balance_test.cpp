@@ -143,6 +143,7 @@ std::ostream &operator<<( std::ostream &stream, const dispersion_sources &source
 static firing_statistics firing_test( const dispersion_sources &dispersion,
                                       const int range, const Threshold &threshold )
 {
+    rng_set_engine_seed( 4242424242 );
     firing_statistics firing_stats( Z99_99 );
     bool threshold_within_confidence_interval = false;
     do {
