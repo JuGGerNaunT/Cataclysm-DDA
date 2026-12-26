@@ -87,6 +87,7 @@ static float get_damage_vs_target( const std::string &target_id )
 static void check_lethality( const itype_id &explosive_id, const int range, float lethality,
                              float margin, outcome_type expected_outcome )
 {
+    rng_set_engine_seed( 4242424242 );
     const epsilon_threshold target_lethality{ lethality, margin };
     int num_survivors = 0;
     int num_subjects = 0;

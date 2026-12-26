@@ -22,6 +22,7 @@
 #include "mtype.h"
 #include "npc.h"
 #include "point.h"
+#include "rng.h"
 #include "skill.h"
 #include "type_id.h"
 
@@ -356,6 +357,7 @@ TEST_CASE( "Melee_skill_training_caps", "[melee], [melee_training_cap], [skill]"
 static void check_damage_from_test_fire( const std::string &mon_id, int expected_resist,
         bool is_immune, float expected_avg_dmg )
 {
+    rng_set_engine_seed( 4242424242 );
     int total_dmg = 0;
     int total_hits = 0;
     int set_on_fire = 0;
@@ -417,6 +419,7 @@ static void check_eocs_from_test_fire( const std::string &mon_id )
 static void check_damage_from_test_fire( const std::vector<itype_id> &armor_items,
         const bodypart_id &checked_bp, int expected_resist, bool is_immune, float expected_avg_dmg )
 {
+    rng_set_engine_seed( 4242424242 );
     int total_dmg = 0;
     int total_hits = 0;
     int set_on_fire = 0;

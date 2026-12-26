@@ -1,6 +1,7 @@
 #include <string>
 
 #include "cata_catch.h"
+#include "rng.h"
 #include "test_statistics.h"
 #include "weighted_list.h"
 
@@ -115,6 +116,7 @@ TEST_CASE( "weighted_list_basic_function", "[weighted_list]" )
 
 TEST_CASE( "weighted_list_distribution", "[weighted_list]" )
 {
+    rng_set_engine_seed( 4242424242 );
     constexpr int H = 1;
     constexpr int I = 2;
     constexpr int J = 3;
@@ -221,6 +223,7 @@ TEST_CASE( "weighted_list_distribution", "[weighted_list]" )
 
 TEST_CASE( "weighted_list_weights_after_remove", "[weighted_list]" )
 {
+    rng_set_engine_seed( 4242424242 );
     constexpr int Q = 1;
     constexpr int R = 2;
     constexpr int S = 3;
