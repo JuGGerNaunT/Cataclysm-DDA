@@ -2047,8 +2047,7 @@ class map
         void add_spawn( const MonsterGroupResult &spawn_details, const tripoint_bub_ms &p );
 
         // Helper #1 - spawns monsters on one submap
-        void spawn_monsters_submap( const tripoint_rel_sm &gp, bool ignore_sight,
-                                    bool spawn_nonlocal = false );
+        void spawn_monsters_submap( const tripoint_rel_sm &gp, bool ignore_sight );
         // Helper #2 - spawns monsters on one submap and from one group on this submap
         void spawn_monsters_submap_group( const tripoint_rel_sm &gp, mongroup &group,
                                           bool ignore_sight );

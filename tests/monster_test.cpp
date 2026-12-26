@@ -1547,3 +1547,52 @@ TEST_CASE( "stagger_adjustment_does_not_discount_terrain_penalties", "[speed][mo
         check_mixed_terrain_enter_and_exit( false );
     }
 }
+
+static int count_monsters_of_type( const mtype_id &id )
+{
+    int count = 0;
+    for( const monster &critter : g->all_monsters() ) {
+        if( critter.type->id == id ) {
+            count++;
+        }
+    }
+    return count;
+}
+
+TEST_CASE( "spawn_does_not_take_unloaded_monster_square", "[monster][hordes]" )
+{
+    clear_map_and_put_player_underground();
+    map &here = get_map();
+    const tripoint_bub_ms parent_pos( 71, 66, 0 );
+    const tripoint_bub_ms unloaded_pos( 72, 66, 0 );
+    const tripoint_abs_sm west_submap = project_to<coords::sm>( here.get_abs( parent_pos ) );
+    const tripoint_abs_sm east_submap = west_submap + point::east;
+    overmap_buffer.spawn_monster( west_submap );
+    overmap_buffer.spawn_monster( east_submap );
+    clear_creatures();
+    here.clear_spawns();
+
+    for( const tripoint_bub_ms &p : here.points_in_radius( parent_pos, 3 ) ) {
+        const bool open = p == parent_pos || p == unloaded_pos;
+        here.ter_set( p, open ? ter_t_grass : ter_t_palisade );
+    }
+
+    monster *const live = g->place_critter_at( mon_test_zombie, unloaded_pos );
+    REQUIRE( live != nullptr );
+    g->despawn_monster( *live );
+
+    monster &parent = spawn_test_monster( "mon_dummy_reproducer_mon", parent_pos );
+    tripoint_bub_ms lookup = parent_pos;
+    point_sm_ms local;
+    const submap *const parent_submap = map_meddler::unsafe_get_submap_at( lookup, local );
+    REQUIRE( parent_submap != nullptr );
+    for( int tries = 0; tries < 200 && parent_submap->spawns.empty(); tries++ ) {
+        parent.set_baby_timer( calendar::turn - 2_days );
+        parent.try_reproduce();
+    }
+    REQUIRE( !parent_submap->spawns.empty() );
+
+    here.spawn_monsters( true );
+
+    CHECK( count_monsters_of_type( mon_test_zombie ) == 1 );
+}
