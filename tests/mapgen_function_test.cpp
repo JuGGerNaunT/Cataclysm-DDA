@@ -1,8 +1,22 @@
+#include <map>
 #include <string>
 
+#include "calendar.h"
 #include "cata_catch.h"
+#include "coordinates.h"
+#include "map.h"
+#include "map_iterator.h"
+#include "map_scale_constants.h"
+#include "mapbuffer.h"
+#include "overmapbuffer.h"
+#include "point.h"
 #include "type_id.h"
 
+static const oter_str_id oter_field( "field" );
+static const oter_str_id oter_lake_shore( "lake_shore" );
+static const oter_str_id oter_lake_surface( "lake_surface" );
+static const oter_str_id oter_ocean_shore( "ocean_shore" );
+static const oter_str_id oter_ocean_surface( "ocean_surface" );
 static const oter_str_id oter_sewer_es( "sewer_es" );
 static const oter_str_id oter_sewer_esw( "sewer_esw" );
 static const oter_str_id oter_sewer_ew( "sewer_ew" );
@@ -14,6 +28,12 @@ static const oter_str_id oter_sewer_ns( "sewer_ns" );
 static const oter_str_id oter_sewer_nsw( "sewer_nsw" );
 static const oter_str_id oter_sewer_sw( "sewer_sw" );
 static const oter_str_id oter_sewer_wn( "sewer_wn" );
+static const oter_str_id oter_xedra_fishing_shack_0_east( "xedra_fishing_shack_0_east" );
+
+static const ter_str_id ter_t_swater_dp( "t_swater_dp" );
+static const ter_str_id ter_t_swater_sh( "t_swater_sh" );
+static const ter_str_id ter_t_swater_surf( "t_swater_surf" );
+static const ter_str_id ter_t_water_dp( "t_water_dp" );
 
 static bool connects_to( const oter_id &there, int dir )
 {
@@ -139,4 +159,58 @@ TEST_CASE( "connects_to", "[mapgen][connects]" )
         CHECK( connects_to( oter_id( "sewer_nesw" ), south ) );
         CHECK( connects_to( oter_id( "sewer_nesw" ), west ) );
     }
+}
+
+static void fill_neighbors_with_field( const tripoint_abs_omt &pos )
+{
+    for( int dx = -1; dx <= 1; dx++ ) {
+        for( int dy = -1; dy <= 1; dy++ ) {
+            overmap_buffer.ter_set( pos + point( dx, dy ), oter_field.id() );
+        }
+    }
+}
+
+static std::map<ter_id, int> generate_and_count( const tripoint_abs_omt &pos )
+{
+    MAPBUFFER.clear_outside_reality_bubble();
+
+    smallmap tm;
+    tm.generate( pos, calendar::turn, false, true );
+
+    std::map<ter_id, int> counts;
+    for( const tripoint_omt_ms &p : tm.points_on_zlevel() ) {
+        counts[tm.ter( p )]++;
+    }
+
+    tm.delete_unmerged_submaps();
+    return counts;
+}
+
+TEST_CASE( "lake_shore_next_to_fishing_shack", "[mapgen][lake]" )
+{
+    const tripoint_abs_omt pos{ 50, 50, 0 };
+    fill_neighbors_with_field( pos );
+    overmap_buffer.ter_set( pos, oter_lake_shore.id() );
+    overmap_buffer.ter_set( pos + point::north_east, oter_lake_shore.id() );
+    overmap_buffer.ter_set( pos + point::east, oter_lake_shore.id() );
+    overmap_buffer.ter_set( pos + point::south, oter_xedra_fishing_shack_0_east.id() );
+    overmap_buffer.ter_set( pos + point::south_east, oter_lake_surface.id() );
+
+    std::map<ter_id, int> counts = generate_and_count( pos );
+    CHECK( counts[ter_t_water_dp.id()] > 0 );
+    CHECK( counts[ter_t_water_dp.id()] < SEEX * 2 * SEEY * 2 );
+}
+
+TEST_CASE( "ocean_shore_next_to_land", "[mapgen][ocean]" )
+{
+    const tripoint_abs_omt pos{ 60, 60, 0 };
+    fill_neighbors_with_field( pos );
+    overmap_buffer.ter_set( pos, oter_ocean_shore.id() );
+    overmap_buffer.ter_set( pos + point::north_east, oter_ocean_shore.id() );
+    overmap_buffer.ter_set( pos + point::east, oter_ocean_shore.id() );
+    overmap_buffer.ter_set( pos + point::south_east, oter_ocean_surface.id() );
+
+    std::map<ter_id, int> counts = generate_and_count( pos );
+    CHECK( counts[ter_t_swater_sh.id()] + counts[ter_t_swater_surf.id()] > 0 );
+    CHECK( counts[ter_t_swater_dp.id()] < SEEX * 2 * SEEY * 2 );
 }
