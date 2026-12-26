@@ -983,6 +983,7 @@ TEST_CASE( "monster_cant_enter_reality_bubble_because_wall", "[monster][hordes]"
 static void clear_area( const tripoint_abs_omt &start, const tripoint_abs_omt &end )
 {
     // This has the side effect of placing the player at abs 0,0
+    get_avatar().move_to( tripoint_abs_ms::zero );
     clear_overmaps();
     for( const tripoint_abs_omt &to_flatten : tripoint_range<tripoint_abs_omt>( start, end ) ) {
         overmap_buffer.ter_set( to_flatten, oter_field );
