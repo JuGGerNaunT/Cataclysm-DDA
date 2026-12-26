@@ -1030,7 +1030,7 @@ static void walk_toward_monster_off_the_map( tripoint_abs_omt origin, point offs
             wipe_map_terrain();
         }
         for( monster &critter : g->all_monsters() ) {
-            if( critter.type->id != id ) {
+            if( critter.type->id != id || square_dist( critter.pos_abs(), monster_pos ) > 1 ) {
                 critter.die( &here, nullptr );
             }
         }
