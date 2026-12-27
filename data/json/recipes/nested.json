@@ -185,13 +185,7 @@
     "subcategory": "CSC_ELECTRONIC_PARTS",
     "name": "batteries",
     "description": "Recipes related to constructing all kinds of batteries.",
-    "nested_category_data": [
-      "nested_atomic_battery",
-      "nested_dry_battery",
-      "nested_standard_battery",
-      "nested_storage_battery",
-      "nested_vehicle_battery"
-    ]
+    "nested_category_data": [ "nested_standard_battery", "nested_storage_battery", "nested_vehicle_battery" ]
   },
   {
     "id": "nested_crossbows",
@@ -5948,7 +5942,7 @@
     "subcategory": "CSC_ARMOR_SUIT",
     "name": "cardboard armor",
     "description": "Recipes related to the construction of cardboard 'armor'.",
-    "nested_category_data": [ "helmet_cardboard", "armor_cardboard", "armor_cardboard_cuirass", "cardboard_shield", "cardboard_crown" ]
+    "nested_category_data": [ "helmet_cardboard", "armor_cardboard", "armor_cardboard_cuirass", "cardboard_crown" ]
   },
   {
     "id": "nested_bullet_necklaces",
@@ -6196,16 +6190,7 @@
     "subcategory": "CSC_ARMOR_SUIT",
     "name": "wetsuits",
     "description": "Recipes related to the production of wetsuits.",
-    "nested_category_data": [
-      "wetsuit",
-      "xs_wetsuit",
-      "xl_wetsuit",
-      "wetsuit_thick",
-      "xs_wetsuit_thick",
-      "xl_wetsuit_thick",
-      "wetsuit_spring",
-      "nested_wetsuits_reinforced"
-    ]
+    "nested_category_data": [ "wetsuit", "xs_wetsuit", "xl_wetsuit", "wetsuit_thick", "xs_wetsuit_thick", "xl_wetsuit_thick", "wetsuit_spring" ]
   },
   {
     "id": "nested_jumpsuits",
@@ -6828,8 +6813,7 @@
       "bp_shot_bird_with dowel",
       "bp_shot_slug_with dowel",
       "bp_shot_scrap_with dowel",
-      "bp_shot_dragon_with dowel",
-      "bp_shot_flechette_with dowel"
+      "bp_shot_dragon_with dowel"
     ]
   },
   {
@@ -6952,8 +6936,8 @@
       "club_wooden_bolted",
       "club_wooden_large_nails",
       "club_wooden_large_bolted",
-      "2H_club_kanabo_spiked",
-      "2H_club_kanabo_studded",
+      "2h_club_kanabo_spiked",
+      "2h_club_kanabo_studded",
       "shillelagh"
     ]
   },
@@ -6980,8 +6964,10 @@
       "sword_metal_large",
       "sword_crude",
       "sword_crude_large",
-      "sword_sheets_welded",
-      "sword_sheets_welded_large"
+      "sword_sheets_welded_sword_sheets_bolted",
+      "sword_sheets_welded_sword_sheets_welded",
+      "sword_sheets_welded_large_sword_sheets_bolted_large",
+      "sword_sheets_welded_large_sword_sheets_welded_large"
     ]
   },
   {
