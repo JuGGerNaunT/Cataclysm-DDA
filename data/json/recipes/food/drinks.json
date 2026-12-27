@@ -318,6 +318,16 @@
   },
   {
     "type": "recipe",
+    "result": "tea_bark",
+    "copy-from": "abstract_tea_with_chop",
+    "autolearn": true,
+    "skills_required": [ "survival", 6 ],
+    "difficulty": 5,
+    "book_learn": [ [ "textbook_survival", 5 ], [ "atomic_survival", 4 ], [ "survival_book", 3 ] ],
+    "components": [ [ [ "water", 1 ], [ "water_clean", 1 ] ], [ [ "tanbark", 2 ] ] ]
+  },
+  {
+    "type": "recipe",
     "activity_level": "LIGHT_EXERCISE",
     "result": "chicory_coffee",
     "category": "CC_FOOD",
