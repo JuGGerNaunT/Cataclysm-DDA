@@ -15,6 +15,7 @@
 #include <utility>
 #include <vector>
 
+#include "avatar.h"
 #include "calendar.h"
 #include "cata_catch.h"
 #include "city.h"
@@ -23,12 +24,12 @@
 #include "debug.h"
 #include "enum_conversions.h"
 #include "enums.h"
-#include "game.h"
 #include "global_vars.h"
 #include "item.h"
 #include "item_factory.h"
 #include "itype.h"
 #include "map.h"
+#include "map_helpers.h"
 #include "map_helpers_tests.h"
 #include "map_iterator.h"
 #include "map_scale_constants.h"
@@ -512,9 +513,14 @@ TEST_CASE( "overmap_terrain_coverage", "[overmap][slow]" )
     finalize_item_counts( item_counts );
     map &main_map = get_map();
     point_abs_om overmap_origin = project_to<coords::om>( main_map.get_abs_sub().xy() );
-    g->place_player_overmap( { project_to<coords::omt>( overmap_origin + ( 6 * point::north_west ) ), 0 } );
     // Don't inherit overmap state from initialization or previous tests.
-    overmap_buffer.clear();
+    discard_world();
+    // Move the empty map and the player out of the scanned area without generating anything.
+    const tripoint_abs_sm away( project_to<coords::sm>( overmap_origin + ( 6 * point::north_west ) ),
+                                0 );
+    map_meddler::set_position( main_map, away );
+    get_avatar().set_pos_abs_only( project_to<coords::ms>( away + point( HALF_MAPSIZE,
+                                   HALF_MAPSIZE ) ) );
     // Build the set of terrain types we expect to find. Anything still in this
     // set after generation is reported as missing.
     std::unordered_set<oter_type_id> yet_to_be_seen;
@@ -755,7 +761,8 @@ TEST_CASE( "overmap_terrain_coverage", "[overmap][slow]" )
                   << " specials for unobserved terrains" );
         }
     }
-    overmap_buffer.reset();
+    // Later tests expect a loaded map.
+    clear_overmaps();
 
     // Final check: anything still in yet_to_be_seen after both normal generation
     // and forced placement must be in the manual whitelist or it's a failure.
