@@ -165,7 +165,7 @@
     "subcategory": "CSC_*_NESTED",
     "name": "standard batteries",
     "description": "Recipes related to constructing standard rechargeable batteries.",
-    "nested_category_data": [ "UPS_OFF", "medium_battery_cell", "heavy_battery_cell", "heavy_plus_battery_cell" ]
+    "nested_category_data": [ "UPS_OFF", "heavy_battery_cell", "heavy_plus_battery_cell" ]
   },
   {
     "id": "nested_storage_battery",
