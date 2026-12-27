@@ -56,6 +56,7 @@ static std::set<int> run_and_collect_z( monster &mon, int turns )
         mon.mod_moves( mon.get_speed() );
         while( mon.get_moves() > 0 ) {
             const int prev = mon.posz();
+            mon.plan();
             mon.move();
             visited_z.insert( mon.posz() );
             if( mon.posz() == prev && mon.get_moves() <= 0 ) {
@@ -128,8 +129,6 @@ TEST_CASE( "grounded_flier_takes_off_when_fleeing", "[monster][z-level][flee]" )
     Character &player = get_player_character();
 
     const point_bub_ms origin( 30, 30 );
-    build_narrow_shaft( here, origin );
-
     const tripoint_bub_ms spawn_pos( origin.x(), origin.y(), 0 );
     player.setpos( here, tripoint_bub_ms( origin.x() + 1, origin.y(), 0 ) );
     monster &mon = spawn_test_monster( mon_crow.str(), spawn_pos, false );
