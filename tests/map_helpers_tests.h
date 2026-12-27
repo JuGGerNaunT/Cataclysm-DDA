@@ -63,6 +63,8 @@ class map_meddler
 {
     public:
         static bool has_altered_submaps( map &m );
+        // Changes where the map is without loading anything.
+        static void set_position( map &m, const tripoint_abs_sm &p );
         static submap *unsafe_get_submap_at( tripoint_bub_ms &p, point_sm_ms &l );
 };
 

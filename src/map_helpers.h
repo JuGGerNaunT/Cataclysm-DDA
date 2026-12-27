@@ -19,6 +19,8 @@ void clear_map_with_vision( int zmin = -2, int zmax = 0, bool with_vision = true
 void clear_radiation();
 void clear_map_and_put_player_underground();
 void clear_vehicles( map *target = nullptr );
+// Removes all creatures, overmaps and submaps, leaving no map loaded.
+void discard_world();
 void clear_overmaps();
 
 #endif // CATA_CLEAR_MAP_HELPER

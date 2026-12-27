@@ -199,13 +199,21 @@ void clear_map_and_put_player_underground()
     get_player_character().setpos( here, tripoint_bub_ms{ 0, 0, -2 } );
 }
 
-void clear_overmaps()
+void discard_world()
 {
+    // These need the old world, so they go first.
+    clear_npcs();
+    clear_creatures();
     // Just drop all generated overmaps.
     overmap_buffer.clear();
     // Also all generated submaps.
     MAPBUFFER.clear();
     // Just make a new map.
     get_map() = map();
+}
+
+void clear_overmaps()
+{
+    discard_world();
     g->place_player_overmap( tripoint_abs_omt() );
 }

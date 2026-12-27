@@ -336,6 +336,11 @@ void check_stationary_build_is_noop()
     CHECK( first.level_generations == second.level_generations );
 }
 
+void map_meddler::set_position( map &m, const tripoint_abs_sm &p )
+{
+    m.set_abs_sub( p );
+}
+
 bool map_meddler::has_altered_submaps( map &m )
 {
     for( submap *sm : m.grid ) {
