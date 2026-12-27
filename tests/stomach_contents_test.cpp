@@ -16,6 +16,7 @@
 #include "item_location.h"
 #include "player_helpers.h"
 #include "ret_val.h"
+#include "rng.h"
 #include "stomach.h"
 #include "string_formatter.h"
 #include "type_id.h"
@@ -599,6 +600,8 @@ TEST_CASE( "room_before_engorged_is_the_last_intake_short_of_the_line", "[stomac
 
 TEST_CASE( "stomach_fullness_effects_follow_the_lines", "[stomach]" )
 {
+    // Keeps the engorged effect's random vomit roll from firing.
+    rng_set_engine_seed( 4242424242 );
     // some another test seems to spill temperature here, miraculously
     get_weather().forced_temperature = 20_C;
     avatar &dummy = get_avatar();
