@@ -698,10 +698,14 @@ bool recipe_dictionary::is_item_on_loop( const itype_id &i ) const
 
 void recipe_dictionary::finalize_internal( std::map<recipe_id, recipe> &obj )
 {
+    // Clean every nested category before finalizing any recipe: finalizing a nested
+    // category recurses into its children, which must already be free of bad ids.
     for( auto &elem : obj ) {
         erase_if( elem.second.nested_category_data, [&]( const recipe_id & nest ) {
             return !nest.is_valid() || nest->will_be_blacklisted();
         } );
+    }
+    for( auto &elem : obj ) {
         elem.second.finalize();
         inp_mngr.pump_events();
     }
