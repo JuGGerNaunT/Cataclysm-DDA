@@ -16,8 +16,10 @@
 #include "game.h"
 #include "json.h"
 #include "json_loader.h"
+#include "map_helpers_tests.h"
 #include "player_helpers.h"
 #include "point.h"
+#include "rng.h"
 #include "type_id.h"
 
 class Creature;
@@ -269,6 +271,8 @@ static void check_weary_mutation_sleep( const std::string &trait_name, float sle
     section_name << "; sleepiness_regen_mod: " << sleepiness_regen_mod << ")";
 
     SECTION( section_name.str() ) {
+        rng_set_engine_seed( 4242424242 );
+        set_time( calendar::start_of_game - time_past_midnight( calendar::start_of_game ) + 12_hours );
         clear_avatar();
         set_single_trait( guy, trait_name );
         guy.set_stored_kcal( guy.get_healthy_kcal() );
