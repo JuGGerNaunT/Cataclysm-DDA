@@ -398,9 +398,11 @@ bool trapfunc::board( const tripoint_bub_ms &p, Creature *c, item * )
     } else {
         c->mod_moves( -c->get_speed() * 0.8 );
     }
+    const bodypart_id hit_part = random_entry( c->get_ground_contact_bodyparts() );
+    const int cut_damage = rng( 3, 5 );
     dealt_damage_instance dd = c->deal_damage( nullptr,
-                               random_entry( c->get_ground_contact_bodyparts() ),
-                               damage_instance( damage_cut, rng( 3, 5 ) ) );
+                               hit_part,
+                               damage_instance( damage_cut, cut_damage ) );
     try_apply_tetanus( c->as_character(), dd.type_damage( damage_cut ) );
     c->check_dead_state( &here );
     // Weight of 100kg+ is guaranteed to break the trap, linear chance as weight increases
@@ -439,9 +441,11 @@ bool trapfunc::caltrops( const tripoint_bub_ms &p, Creature *c, item * )
     } else {
         c->mod_moves( -c->get_speed() * 0.8 );
     }
+    const bodypart_id hit_part = random_entry( c->get_ground_contact_bodyparts() );
+    const int cut_damage = rng( 9, 15 );
     dealt_damage_instance dd = c->deal_damage( nullptr,
-                               random_entry( c->get_ground_contact_bodyparts() ),
-                               damage_instance( damage_cut, rng( 9, 15 ) ) );
+                               hit_part,
+                               damage_instance( damage_cut, cut_damage ) );
     try_apply_tetanus( c->as_character(), dd.type_damage( damage_cut ) );
     // Weight of 200kg+ is guaranteed to break the trap, linear chance as weight increases
     // Arbitrary value, picked from hulk's weight value.
@@ -481,8 +485,10 @@ bool trapfunc::caltrops_glass( const tripoint_bub_ms &p, Creature *c, item * )
     } else {
         c->mod_moves( -c->get_speed() * 0.8 );
     }
-    c->deal_damage( nullptr, random_entry( c->get_ground_contact_bodyparts() ),
-                    damage_instance( damage_cut, rng( 3, 10 ) ) );
+    const bodypart_id hit_part = random_entry( c->get_ground_contact_bodyparts() );
+    const int cut_damage = rng( 3, 10 );
+    c->deal_damage( nullptr, hit_part,
+                    damage_instance( damage_cut, cut_damage ) );
     c->check_dead_state( &here );
     add_msg_if_player_sees( p, _( "The shards shatter!" ) );
     sounds::sound( p, 8, sounds::sound_t::combat, _( "glass cracking!" ), false, "trap",

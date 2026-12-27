@@ -1277,7 +1277,9 @@ void npc::travel_overmap( const tripoint_abs_omt &pos )
 void npc::spawn_at_omt( const tripoint_abs_omt &p )
 {
     const int max_coord = coords::map_squares_per( coords::omt ) - 1;
-    const point_rel_ms local_pos( rng( 0, max_coord ), rng( 0, max_coord ) );
+    const int local_x = rng( 0, max_coord );
+    const int local_y = rng( 0, max_coord );
+    const point_rel_ms local_pos( local_x, local_y );
     spawn_at_precise( project_to<coords::ms>( p ) + local_pos );
 }
 
@@ -3027,7 +3029,9 @@ float npc::average_damage_dealt()
 
 bool npc::bravery_check( int diff ) const
 {
-    return dice( 10 + personality.bravery, 6 ) >= dice( diff, 4 );
+    const int bravery_roll = dice( 10 + personality.bravery, 6 );
+    const int difficulty_roll = dice( diff, 4 );
+    return bravery_roll >= difficulty_roll;
 }
 
 bool npc::emergency() const

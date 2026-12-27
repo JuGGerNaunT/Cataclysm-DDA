@@ -667,7 +667,9 @@ bool mattack::shriek_stun( monster *z )
             continue;
         }
         if( one_in( dist / 2 ) && !target->is_immune_effect( effect_deaf ) ) {
-            target->add_effect( effect_dazed, rng( 1_minutes, 2_minutes ), false, rng( 1, ( 15 - dist ) / 3 ) );
+            const time_duration daze_duration = rng( 1_minutes, 2_minutes );
+            const int daze_intensity = rng( 1, ( 15 - dist ) / 3 );
+            target->add_effect( effect_dazed, daze_duration, false, daze_intensity );
         }
 
     }
@@ -863,8 +865,12 @@ bool mattack::shockstorm( monster *z )
     if( !player_character.is_deaf() ) {
         sfx::play_variant_sound( "fire_gun", "bio_lightning", sfx::get_heard_volume( z_pos ) );
     }
-    tripoint_bub_ms tarp( target_pos.x() + rng( -1, 1 ) + rng( -1, 1 ),
-                          target_pos.y() + rng( -1, 1 ) + rng( -1, 1 ),
+    const int x_first = rng( -1, 1 );
+    const int x_second = rng( -1, 1 );
+    const int y_first = rng( -1, 1 );
+    const int y_second = rng( -1, 1 );
+    tripoint_bub_ms tarp( target_pos.x() + x_first + x_second,
+                          target_pos.y() + y_first + y_second,
                           target_pos.z() );
     std::vector<tripoint_bub_ms> bolt = line_to( z_pos, tarp, 0, 0 );
     // Fill the LOS with electricity
@@ -1515,8 +1521,10 @@ bool mattack::triffid_heartbeat( monster *z )
         int tries = 0;
         while( here.route( pos, pf_t, root_pathfind ).empty() &&
                tries < 20 ) {
-            point_bub_ms p( rng( pos.x(), z_pos.x() - 3 ),
-                            rng( pos.y(), z_pos.y() - 3 ) );
+            const int rand_x = rng( pos.x(), z_pos.x() - 3 );
+            const int rand_y = rng( pos.y(), z_pos.y() - 3 );
+            point_bub_ms p( rand_x,
+                            rand_y );
             tripoint_bub_ms dest( p, z->posz() );
             tries++;
             here.ter_set( dest, ter_t_dirt );
@@ -1915,7 +1923,9 @@ bool mattack::fungus_fortify( monster *z )
         // Oops, can't reach. ):
         // How's about we spawn more tendrils? :)
         // Aimed at the player, too?  Sure!
-        const tripoint_bub_ms hit_pos = target->pos_bub() + point( rng( -1, 1 ), rng( -1, 1 ) );
+        const int dx = rng( -1, 1 );
+        const int dy = rng( -1, 1 );
+        const tripoint_bub_ms hit_pos = target->pos_bub() + point( dx, dy );
         if( hit_pos == target->pos_bub() && !target->uncanny_dodge() ) {
             const bodypart_id &hit = body_part_hit_by_plant();
             //~ %s is bodypart name in accusative.
@@ -2145,11 +2155,14 @@ bool mattack::formblob( monster *z )
                 }
                 return true;
             }
-        } else if( ( othermon.made_of( material_flesh ) ||
-                     othermon.made_of( material_veggy ) ||
-                     othermon.made_of( material_iflesh ) ) &&
-                   rng( 0, z->get_hp() ) > rng( othermon.get_hp() / 2, othermon.get_hp() ) ) {
-            didit = blobify( *z, othermon );
+        } else if( othermon.made_of( material_flesh ) ||
+                   othermon.made_of( material_veggy ) ||
+                   othermon.made_of( material_iflesh ) ) {
+            const int blob_roll = rng( 0, z->get_hp() );
+            const int prey_roll = rng( othermon.get_hp() / 2, othermon.get_hp() );
+            if( blob_roll > prey_roll ) {
+                didit = blobify( *z, othermon );
+            }
         }
     }
 
@@ -2737,7 +2750,9 @@ void mattack::taze( monster *z, Creature *target )
     const bool tazer_was_dodged = target->dodge_check( z );
     const int tazer_resistance = target->get_armor_type( damage_bash,
                                  body_part_torso );
-    const bool tazer_was_armored = dice( 15, 10 ) < dice( tazer_resistance, 10 );
+    const int tazer_roll = dice( 15, 10 );
+    const int armor_roll = dice( tazer_resistance, 10 );
+    const bool tazer_was_armored = tazer_roll < armor_roll;
 
     if( tazer_was_dodged || target->uncanny_dodge() ) {
         target->add_msg_if_player( m_bad, _( "The %s attempts to shock you but you dodge." ),
@@ -3691,8 +3706,12 @@ bool mattack::riotbot( monster *z )
             delta = 1;
         }
 
-        tripoint_bub_ms dest( target_pos.x() + rng( 0, delta ) - rng( 0, delta ),
-                              target_pos.y() + rng( 0, delta ) - rng( 0, delta ),
+        const int x_plus = rng( 0, delta );
+        const int x_minus = rng( 0, delta );
+        const int y_plus = rng( 0, delta );
+        const int y_minus = rng( 0, delta );
+        tripoint_bub_ms dest( target_pos.x() + x_plus - x_minus,
+                              target_pos.y() + y_plus - y_minus,
                               target_pos.z() );
 
         //~ Sound of a riot control bot using its blinding flash
@@ -3730,8 +3749,10 @@ bool mattack::evolve_kill_strike( monster *z )
 
     damage_instance damage( z->type->melee_damage );
     damage.mult_damage( 1.33f );
-    damage.add( damage_instance( damage_stab, dice( z->type->melee_dice, z->type->melee_sides ),
-                                 z->type->melee_dice_ap + rng( 5, 15 ), 1.0, 0.5 ) );
+    const int melee_roll = dice( z->type->melee_dice, z->type->melee_sides );
+    const int penetration_roll = rng( 5, 15 );
+    damage.add( damage_instance( damage_stab, melee_roll,
+                                 z->type->melee_dice_ap + penetration_roll, 1.0, 0.5 ) );
 
     if( target->dodge_check( z, body_part_torso, damage ) ) {
         game_message_type msg_type = target->is_avatar() ? m_warning : m_info;
@@ -4307,7 +4328,9 @@ bool mattack::bio_op_disarm( monster *z )
 
     if( my_roll >= their_roll && !it->has_flag( flag_NO_UNWIELD ) ) {
         target->add_msg_if_player( m_bad, _( "and throws it to the ground!" ) );
-        tripoint_bub_ms tp = foe->pos_bub( here ) + tripoint( rng( -1, 1 ), rng( -1, 1 ), 0 );
+        const int dx = rng( -1, 1 );
+        const int dy = rng( -1, 1 );
+        tripoint_bub_ms tp = foe->pos_bub( here ) + tripoint( dx, dy, 0 );
         if( !here.can_put_items( tp ) ) {
             tp = foe->pos_bub( here );
         }
@@ -4758,3 +4781,4 @@ bool mattack::speaker( monster *z )
                    SNIPPET.random_from_category( "speaker_warning" ).value_or( translation() ) );
     return true;
 }
+

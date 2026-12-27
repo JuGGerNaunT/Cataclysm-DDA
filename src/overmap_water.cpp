@@ -86,16 +86,20 @@ void overmap::place_river( const std::vector<const overmap *> &neighbor_overmaps
     if( control_p1.is_invalid() ) {
         point_om_omt one_third_point = point_om_omt( river_start.x() + one_third.x(),
                                        river_start.y() + one_third.y() );
-        control_p1 = point_om_omt( std::clamp( one_third_point.x() + rng( amplitude, 0 ), 0, OMAPX_edge ),
-                                   std::clamp( one_third_point.y() + rng( amplitude, 0 ), 0, OMAPY_edge ) );
+        const int p1_x = rng( amplitude, 0 );
+        const int p1_y = rng( amplitude, 0 );
+        control_p1 = point_om_omt( std::clamp( one_third_point.x() + p1_x, 0, OMAPX_edge ),
+                                   std::clamp( one_third_point.y() + p1_y, 0, OMAPY_edge ) );
     }
     point_om_omt control_p2 = initial_points.control_p2;
     if( control_p2.is_invalid() ) {
         point_om_omt two_third_point = point_om_omt( river_start.x() + one_third.x() * 2,
                                        river_start.y() + one_third.y() * 2 );
+        const int p2_x = rng( 0, -amplitude );
+        const int p2_y = rng( 0, -amplitude );
         control_p2 = point_om_omt(
-                         std::clamp( two_third_point.x() + rng( 0, -amplitude ), 0, OMAPX_edge ),
-                         std::clamp( two_third_point.y() + rng( 0, -amplitude ), 0, OMAPY_edge ) );
+                         std::clamp( two_third_point.x() + p2_x, 0, OMAPX_edge ),
+                         std::clamp( two_third_point.y() + p2_y, 0, OMAPY_edge ) );
     }
     const int n_segs = distance / 2; // Number of Bezier curve segments to calculate
     //there should be at least four points on the curve
@@ -202,9 +206,11 @@ void overmap::place_river( const std::vector<const overmap *> &neighbor_overmaps
                 } else {
                     //or just randomly from the current segment
                     const int rad = 64;
+                    const int branch_x = rng( bezier_point.x() + rad / 2, bezier_point.x() + rad );
+                    const int branch_y = rng( bezier_point.y() + rad / 2, bezier_point.y() + rad );
                     branch_end_point = point_om_omt(
-                                           rng( bezier_point.x() + rad / 2, bezier_point.x() + rad ),
-                                           rng( bezier_point.y() + rad / 2, bezier_point.y() + rad ) );
+                                           branch_x,
+                                           branch_y );
                 }
             }
             // if the end point is valid, place a new, smaller, overmap-local branch river
@@ -251,7 +257,9 @@ void overmap::river_meander( const point_om_omt &river_end, tripoint_om_omt &cur
     }
     //meander randomly, but not for rivers of size 1 (would exceed above meander)
     if( river_scale > 1 ) {
-        current_point += tripoint_rel_omt( rng( -1, 1 ), rng( -1, 1 ), 0 );
+        const int meander_x = rng( -1, 1 );
+        const int meander_y = rng( -1, 1 );
+        current_point += tripoint_rel_omt( meander_x, meander_y, 0 );
     }
 }
 
@@ -631,8 +639,9 @@ void overmap::place_rivers( const std::vector<const overmap *> &neighbor_overmap
             case 3:
                 return point_om_omt( 0, rng( RIVER_BORDER, OMAPY_edge - RIVER_BORDER ) );
             default:
-                return point_om_omt( rng( RIVER_BORDER, OMAPX_edge - RIVER_BORDER ), rng( RIVER_BORDER,
-                                     OMAPY_edge - RIVER_BORDER ) );
+                const int rand_x = rng( RIVER_BORDER, OMAPX_edge - RIVER_BORDER );
+                const int rand_y = rng( RIVER_BORDER, OMAPY_edge - RIVER_BORDER );
+                return point_om_omt( rand_x, rand_y );
         }
     };
 

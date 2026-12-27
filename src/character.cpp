@@ -1704,7 +1704,9 @@ void Character::forced_dismount()
                                    _( "<npcname> falls off their mount!" ) );
         }
         const int dodge = get_dodge();
-        const int damage = std::max( 0, rng( 1, 20 ) - rng( dodge, dodge * 2 ) );
+        const int attack_roll = rng( 1, 20 );
+        const int dodge_roll = rng( dodge, dodge * 2 );
+        const int damage = std::max( 0, attack_roll - dodge_roll );
         const bodypart_id hit = get_random_body_part();
         if( damage > 0 ) {
             add_msg_if_player( m_bad, _( "You hurt yourself!" ) );

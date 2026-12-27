@@ -2202,7 +2202,9 @@ bool Creature::add_env_effect( const efftype_id &eff_id, const bodypart_id &vect
         return false;
     }
 
-    if( dice( strength, 3 ) > dice( get_env_resist( vector ), 3 ) ) {
+    const int strength_roll = dice( strength, 3 );
+    const int resist_roll = dice( get_env_resist( vector ), 3 );
+    if( strength_roll > resist_roll ) {
         // Only add the effect if we fail the resist roll
         // Don't check immunity (force == true), because we did check above
         add_effect( effect_source::empty(), eff_id, dur, bp, permanent, intensity, true );

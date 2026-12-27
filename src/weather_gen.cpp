@@ -206,8 +206,10 @@ w_point weather_generator::get_weather( const tripoint_abs_ms &location, const t
     // Wind power
     const double variation = base_wind_season_variation == 0 ? 0 :
                              cyf * base_wind_season_variation * rng_float( 0, 2 );
-    W = std::max( 0, static_cast<int>( base_wind * rng( 1, 2 ) / std::pow( ( P + W ) / 1014.78, rng( 9,
-                                       base_wind_distrib_peaks ) ) + variation ) );
+    const int wind_factor = rng( 1, 2 );
+    const int wind_exponent = rng( 9, base_wind_distrib_peaks );
+    W = std::max( 0, static_cast<int>( base_wind * wind_factor / std::pow( ( P + W ) / 1014.78,
+                                       wind_exponent ) + variation ) );
 
     // Initial static variable
     if( current_winddir == 1000 ) {
@@ -402,3 +404,4 @@ void weather_generator::load( const JsonObject &jo, std::string_view )
         jo.throw_error( "weather_black_list and weather_white_list are mutually exclusive" );
     }
 }
+

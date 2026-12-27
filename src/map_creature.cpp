@@ -640,7 +640,9 @@ void map::spawn_monsters_submap_group( const tripoint_rel_sm &gp, mongroup &grou
             }
             if( group.horde ) {
                 // Give monster a random point near horde's expected destination
-                const tripoint_sm_ms pos_in_sm( rng( 0, SEEX ), rng( 0, SEEY ), local_pos.z() );
+                const int sm_x = rng( 0, SEEX );
+                const int sm_y = rng( 0, SEEY );
+                const tripoint_sm_ms pos_in_sm( sm_x, sm_y, local_pos.z() );
                 const tripoint_abs_ms rand_dest = project_combine( group.target, pos_in_sm );
 
                 // The monster will wander to the rand_dest for several turns which is determined by the distance and interest

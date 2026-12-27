@@ -1373,7 +1373,9 @@ bool monster::avoid_trap( const tripoint_bub_ms & /* pos */, const trap &tr ) co
         return true;
     }
 
-    return dice( 3, type->sk_dodge + 1 ) >= dice( 3, tr.get_avoidance() );
+    const int attack_roll = dice( 3, type->sk_dodge + 1 );
+    const int dodge_roll = dice( 3, tr.get_avoidance() );
+    return attack_roll >= dodge_roll;
 }
 
 bool monster::has_flag( const mon_flag_id &f ) const
@@ -2464,9 +2466,10 @@ bool monster::melee_attack( Creature &target, float accuracy )
     for( const mon_effect_data &eff : type->atk_effs ) {
         if( x_in_y( eff.chance, 100 ) ) {
             const bodypart_id affected_bp = eff.affect_hit_bp ? dealt_dam.bp_hit :  eff.bp.id();
-            target.add_effect( eff.id, time_duration::from_turns( rng( eff.duration.first,
-                               eff.duration.second ) ), affected_bp, eff.permanent, rng( eff.intensity.first,
-                                       eff.intensity.second ) );
+            const int effect_duration = rng( eff.duration.first, eff.duration.second );
+            const int effect_intensity = rng( eff.intensity.first, eff.intensity.second );
+            target.add_effect( eff.id, time_duration::from_turns( effect_duration ), affected_bp, eff.permanent,
+                               effect_intensity );
             target.add_msg_if_player( m_mixed, eff.message, name() );
         }
     }
@@ -3843,7 +3846,9 @@ bool monster::make_fungus()
 void monster::make_friendly()
 {
     unset_dest();
-    friendly = rng( 5, 30 ) + rng( 0, 20 );
+    const int base_friendly = rng( 5, 30 );
+    const int extra_friendly = rng( 0, 20 );
+    friendly = base_friendly + extra_friendly;
 }
 
 void monster::make_ally( const monster &z )
@@ -4212,8 +4217,10 @@ void monster::hear_sound( const tripoint_bub_ms &source, const int vol, const in
         max_error = 1;
     }
 
-    tripoint_abs_ms target = get_map().get_abs( source ) + point( rng( -max_error, max_error ),
-                             rng( -max_error, max_error ) );
+    const int error_x = rng( -max_error, max_error );
+    const int error_y = rng( -max_error, max_error );
+    tripoint_abs_ms target = get_map().get_abs( source ) + point( error_x,
+                             error_y );
     // target_z will require some special check due to soil muffling sounds
 
     const int wander_turns = volume * ( goodhearing ? 6 : 1 );
@@ -4501,3 +4508,4 @@ std::vector<std::pair<std::string, std::string>> monster::get_overlay_ids() cons
 
     return rval;
 }
+

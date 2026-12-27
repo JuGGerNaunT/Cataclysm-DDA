@@ -372,7 +372,9 @@ void map::smash_items( const tripoint_bub_ms &p, int power, const std::string &c
             } else {
                 // Small chance: Eject item away from wheel
                 if( one_in( 5 ) ) {
-                    point_rel_ms move_to( rng( 0, 1 ), rng( 0, 1 ) );
+                    const int dx = rng( 0, 1 );
+                    const int dy = rng( 0, 1 );
+                    point_rel_ms move_to( dx, dy );
                     if( move_to != point_rel_ms() ) {  // Don't "move" to the same tile, always an adjacent one
                         add_item( p + move_to, *i );
                         i = i_rem( p, i );

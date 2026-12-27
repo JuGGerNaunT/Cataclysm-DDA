@@ -2327,7 +2327,9 @@ bool vehicle::remove_part( vehicle_part &vp, RemovePartHandler &handler )
         // Note: this can spawn items on the other side of the wall!
         // TODO: fix this ^^
         if( !magic ) {
-            tripoint_bub_ms dest( part_loc + point( rng( -3, 3 ), rng( -3, 3 ) ) );
+            const int dx = rng( -3, 3 );
+            const int dy = rng( -3, 3 );
+            tripoint_bub_ms dest( part_loc + point( dx, dy ) );
             // This new point might be out of the map bounds.  It's not
             // reasonable to try to spawn it outside the currently valid map,
             // so we pass true here to cause such points to be clamped to the
@@ -6630,8 +6632,9 @@ void vehicle::place_spawn_items( map &here )
         if( pt.with_ammo ) {
             int turret = part_with_feature( pt.pos, "TURRET", true );
             if( turret >= 0 && x_in_y( pt.with_ammo, 100 ) ) {
-                parts[ turret ].ammo_set( random_entry( pt.ammo_types ), rng( pt.ammo_qty.first,
-                                          pt.ammo_qty.second ) );
+                const itype_id ammo_type = random_entry( pt.ammo_types );
+                const int ammo_qty = rng( pt.ammo_qty.first, pt.ammo_qty.second );
+                parts[ turret ].ammo_set( ammo_type, ammo_qty );
             }
         }
     }

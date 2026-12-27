@@ -927,7 +927,9 @@ std::optional<int> consume_drug_iuse::use( Character *p, item_location &it, map 
     for( const auto &field : fields_produced ) {
         const field_type_id fid = field_type_id( field.first );
         for( int i = 0; i < 3; i++ ) {
-            point_rel_ms offset( rng( -2, 2 ), rng( -2, 2 ) );
+            const int dx = rng( -2, 2 );
+            const int dy = rng( -2, 2 );
+            point_rel_ms offset( dx, dy );
             here->add_field( p->pos_bub( *here ) + offset, fid, field.second );
         }
     }
@@ -1077,7 +1079,13 @@ std::optional<int> place_monster_iuse::use( Character *p, item_location &it, map
         skill_offset += p->get_skill_level( sk ) / 2.0f;
     }
     /** @EFFECT_INT increases chance of a placed turret being friendly */
-    if( difficulty < 0 || rng( 0, p->get_int() / 2 ) + skill_offset < rng( 0, difficulty ) ) {
+    bool failed = difficulty < 0;
+    if( !failed ) {
+        const int int_roll = rng( 0, p->get_int() / 2 );
+        const int difficulty_roll = rng( 0, difficulty );
+        failed = int_roll + skill_offset < difficulty_roll;
+    }
+    if( failed ) {
         if( hostile_msg.empty() ) {
             p->add_msg_if_player( m_bad, _( "You deploy the %s wrong.  It is hostile!" ), newmon.name() );
         } else {

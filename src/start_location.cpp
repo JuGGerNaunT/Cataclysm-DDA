@@ -529,8 +529,10 @@ void start_location::place_player( avatar &you, const tripoint_abs_omt &omtstart
     };
 
     while( !found_good_spot && tries < 100 ) {
-        tripoint_bub_ms rand_point( HALF_MAPSIZE_X + rng( 0, SEEX * 2 - 1 ),
-                                    HALF_MAPSIZE_Y + rng( 0, SEEY * 2 - 1 ),
+        const int rand_x = rng( 0, SEEX * 2 - 1 );
+        const int rand_y = rng( 0, SEEY * 2 - 1 );
+        tripoint_bub_ms rand_point( HALF_MAPSIZE_X + rand_x,
+                                    HALF_MAPSIZE_Y + rand_y,
                                     you.posz() );
         found_good_spot = check_spot( rand_point );
     }

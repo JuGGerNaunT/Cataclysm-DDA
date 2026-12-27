@@ -343,7 +343,9 @@ static void eff_fun_hallu( Character &u, effect &it )
         u.add_miss_reason( _( "Dancing fractals distract you." ), 2 );
         u.mod_str_bonus( -1 );
         if( u.is_avatar() && one_in( 50 ) ) {
-            g->spawn_hallucination( u.pos_bub() + tripoint( rng( -10, 10 ), rng( -10, 10 ), 0 ) );
+            const int dx = rng( -10, 10 );
+            const int dy = rng( -10, 10 );
+            g->spawn_hallucination( u.pos_bub() + tripoint( dx, dy, 0 ) );
         }
     } else if( dur == comedownTime ) {
         if( one_in( 42 ) ) {
@@ -945,7 +947,9 @@ static void eff_fun_sleep( Character &u, effect &it )
     }
 
     bool woke_up = false;
-    int tirednessVal = rng( 5, 200 ) + rng( 0, std::abs( u.get_sleepiness() * 2 * 5 ) );
+    const int base_tiredness = rng( 5, 200 );
+    const int sleepiness_tiredness = rng( 0, std::abs( u.get_sleepiness() * 2 * 5 ) );
+    int tirednessVal = base_tiredness + sleepiness_tiredness;
     if( !u.is_blind() && !u.has_effect( effect_narcosis ) &&
         !u.has_active_mutation( trait_CHLOROMORPH ) && !u.has_bionic( bio_sleep_shutdown ) ) {
         // People who can see while sleeping are acclimated to the light.

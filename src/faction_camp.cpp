@@ -1454,14 +1454,18 @@ void basecamp::choose_new_leader()
     std::vector<std::pair<shared_ptr_fast<npc>, int>> followers;
     // You is still a nullptr! We never want to actually call the first value, this will crash.
     shared_ptr_fast<npc> you;
-    followers.emplace_back( you, rng( 0, 5 ) +
-                            rng( 0, get_avatar().get_skill_level( skill_speech ) * 2 ) );
+    const int base_popularity = rng( 0, 5 );
+    const int speech_popularity = rng( 0, get_avatar().get_skill_level( skill_speech ) * 2 );
+    followers.emplace_back( you, base_popularity +
+                            speech_popularity );
     int charnum = 0;
     for( const character_id &elem : g->get_follower_list() ) {
         shared_ptr_fast<npc> follower = overmap_buffer.find_npc( elem );
         if( follower ) {
             // Yes this is a very barren representation of who gets elected in a democracy. Too bad!
-            int popularity = rng( 0, 5 ) + rng( 0, follower->get_skill_level( skill_speech ) * 2 );
+            const int base_popularity = rng( 0, 5 );
+            const int speech_popularity = rng( 0, follower->get_skill_level( skill_speech ) * 2 );
+            int popularity = base_popularity + speech_popularity;
             followers.emplace_back( follower, popularity );
             charnum++;
         }
@@ -4817,7 +4821,11 @@ int om_cutdown_trees( const tripoint_abs_omt &omt_tgt, int chance, bool estimate
                 continue;
             }
             // get a random number that is either 1 or -1
-            point_rel_ms dir( 3 * ( 2 * rng( 0, 1 ) - 1 ) + rng( -1, 1 ), 3 * rng( -1, 1 ) + rng( -1, 1 ) );
+            const int sign_roll = rng( 0, 1 );
+            const int x_offset = rng( -1, 1 );
+            const int y_scale = rng( -1, 1 );
+            const int y_offset = rng( -1, 1 );
+            point_rel_ms dir( 3 * ( 2 * sign_roll - 1 ) + x_offset, 3 * y_scale + y_offset );
 
             target_bay.cut_down_tree( p, dir );
             target_bay.collapse_at( p, true, true, false );
@@ -6261,7 +6269,9 @@ bool survive_random_encounter( npc &comp, std::string &situation, int favor, int
                       comp.get_skill_level( skill_stabbing ) +
                       comp.get_skill_level( skill_unarmed ) + comp.get_skill_level( skill_dodge );
         int monsters = rng( 0, threat );
-        if( skill * rng( 8, 12 ) > ( monsters * rng( 8, 12 ) ) ) {
+        const int skill_roll = rng( 8, 12 );
+        const int monsters_roll = rng( 8, 12 );
+        if( skill * skill_roll > ( monsters * monsters_roll ) ) {
             if( one_in( 2 ) ) {
                 popup( _( "The bull moose charged %s from the tree line…" ), comp.get_name() );
                 popup( _( "Despite being caught off guard %s was able to run away until the "

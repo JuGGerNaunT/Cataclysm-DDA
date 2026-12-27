@@ -1370,7 +1370,9 @@ void talk_function::attack_random( const std::vector<npc_ptr> &attacker,
         best_score = att->get_skill_level( best );
     }
     ///\EFFECT_DODGE_NPC increases avoidance of random attacks
-    if( rng( -1, best_score ) >= rng( 0, def->get_skill_level( skill_dodge ) ) ) {
+    const int attack_roll = rng( -1, best_score );
+    const int dodge_roll = rng( 0, def->get_skill_level( skill_dodge ) );
+    if( attack_roll >= dodge_roll ) {
         def->set_part_hp_cur( body_part_torso, 0 );
         popup( _( "%s is wasted by %s!" ), def->get_name(), att->get_name() );
     } else {
@@ -1690,7 +1692,9 @@ bool talk_function::scavenging_patrol_return( npc &p )
         } else {
             popup( _( "Combat took place in close quarters, focusing on melee skills…" ) );
             int monsters = rng( 8, 30 );
-            if( skill * rng_float( .60, 1.4 ) > .35 * monsters * rng_float( .6, 1.4 ) ) {
+            const double skill_factor = rng_float( .60, 1.4 );
+            const double monsters_factor = rng_float( .6, 1.4 );
+            if( skill * skill_factor > .35 * monsters * monsters_factor ) {
                 popup( _( "Through brute force the party smashed through the group of %d"
                           " undead!" ), monsters );
                 experience += rng( 2, 10 );
@@ -1741,7 +1745,9 @@ bool talk_function::scavenging_raid_return( npc &p )
         } else {
             popup( _( "Combat took place in close quarters, focusing on melee skills…" ) );
             int monsters = rng( 8, 30 );
-            if( skill * rng_float( .60, 1.4 ) > ( .35 * monsters * rng_float( .6, 1.4 ) ) ) {
+            const double skill_factor = rng_float( .60, 1.4 );
+            const double monsters_factor = rng_float( .6, 1.4 );
+            if( skill * skill_factor > ( .35 * monsters * monsters_factor ) ) {
                 popup( _( "Through brute force the party smashed through the group of %d "
                           "undead!" ), monsters );
                 experience += rng( 2, 10 );
@@ -1846,7 +1852,9 @@ bool talk_function::hospital_raid_return( npc &p )
         } else {
             popup( _( "Combat took place in close quarters, focusing on melee skills…" ) );
             int monsters = rng( 12, 30 );
-            if( skill * rng_float( .60, 1.4 ) > ( .35 * monsters * rng_float( .6, 1.4 ) ) ) {
+            const double skill_factor = rng_float( .60, 1.4 );
+            const double monsters_factor = rng_float( .6, 1.4 );
+            if( skill * skill_factor > ( .35 * monsters * monsters_factor ) ) {
                 popup( _( "Through brute force the party smashed through the group of %d "
                           "undead!" ), monsters );
                 experience += rng( 2, 10 );
@@ -2040,7 +2048,9 @@ bool talk_function::forage_return( npc &p )
                       "range!" ), comp->get_name() );
             int skill = scavenging_combat_skill( *comp, 0, false );
             int monsters = rng( 0, 10 );
-            if( skill * rng_float( .80, 1.2 ) > monsters * rng_float( .8, 1.2 ) ) {
+            const double skill_factor = rng_float( .80, 1.2 );
+            const double monsters_factor = rng_float( .8, 1.2 );
+            if( skill * skill_factor > monsters * monsters_factor ) {
                 if( one_in( 2 ) ) {
                     popup( _( "%s was able to scare off the bear after delivering a nasty "
                               "blow!" ), comp->get_name() );

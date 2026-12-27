@@ -6020,7 +6020,9 @@ void npc::set_omt_destination()
         const int city_size = overmap_buffer.get_settings(
                                   this->pos_abs_omt() ).get_settings_city().city_size;
         if( city_size == 0 ) {
-            goal = surface_omt_loc + point( rng( -90, 90 ), rng( -90, 90 ) );
+            const int dx = rng( -90, 90 );
+            const int dy = rng( -90, 90 );
+            goal = surface_omt_loc + point( dx, dy );
             return;
         }
     }
@@ -6067,12 +6069,16 @@ void npc::set_omt_destination()
 
     // couldn't find any places to go, so go somewhere.
     if( goal.is_invalid() || omt_path.empty() ) {
-        goal = surface_omt_loc + point( rng( -90, 90 ), rng( -90, 90 ) );
+        const int dx = rng( -90, 90 );
+        const int dy = rng( -90, 90 );
+        goal = surface_omt_loc + point( dx, dy );
         omt_path = overmap_buffer.get_travel_path( surface_omt_loc, goal,
                    overmap_path_params::for_npc() ).points;
         // try one more time
         if( omt_path.empty() ) {
-            goal = surface_omt_loc + point( rng( -90, 90 ), rng( -90, 90 ) );
+            const int dx = rng( -90, 90 );
+            const int dy = rng( -90, 90 );
+            goal = surface_omt_loc + point( dx, dy );
             omt_path = overmap_buffer.get_travel_path( surface_omt_loc, goal,
                        overmap_path_params::for_npc() ).points;
         }

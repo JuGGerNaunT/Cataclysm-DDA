@@ -233,8 +233,12 @@ static void builtin_parkinglot( map &m, std::string_view )
 {
     for( int v = 0; v < rng( 1, 4 ); v++ ) {
         tripoint_bub_ms pos_p;
-        pos_p.x() = rng( 0, 1 ) * 15 + rng( 4, 5 );
-        pos_p.y() = rng( 0, 4 ) * 4 + rng( 2, 4 );
+        const int x_block = rng( 0, 1 );
+        const int x_offset = rng( 4, 5 );
+        pos_p.x() = x_block * 15 + x_offset;
+        const int y_block = rng( 0, 4 );
+        const int y_offset = rng( 2, 4 );
+        pos_p.y() = y_block * 4 + y_offset;
         pos_p.z() = m.get_abs_sub().z();
 
         if( !m.veh_at( pos_p ) ) {

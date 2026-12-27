@@ -355,7 +355,9 @@ TEST_CASE( "mutable_overmap_placement", "[overmap][slow]" )
         int successes = 0;
 
         for( int i = 0; i < num_trials_per_overmap; ++i ) {
-            tripoint_om_omt try_pos( rng( 0, OMAPX - 1 ), rng( 0, OMAPY - 1 ), 0 );
+            const int try_x = rng( 0, OMAPX - 1 );
+            const int try_y = rng( 0, OMAPY - 1 );
+            tripoint_om_omt try_pos( try_x, try_y, 0 );
 
             // This test can get very spammy, so abort once an error is
             // observed

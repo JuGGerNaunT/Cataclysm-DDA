@@ -1153,9 +1153,11 @@ void vehicle::operate_scoop( map &here )
                 _( "Whirrrr" ), _( "Ker-chunk" ), _( "Swish" ), _( "Cugugugugug" )
             }
         };
+        const int volume = rng( 20, 35 );
+        const std::string &sound_msg = random_entry_ref( sound_msgs );
         if( &here == &reality_bubble() ) { // TODO: Make sound handling map aware.
-            sounds::sound( bub_part_pos( here, scoop ), rng( 20, 35 ), sounds::sound_t::combat,
-                           random_entry_ref( sound_msgs ), false, "vehicle", "scoop" );
+            sounds::sound( bub_part_pos( here, scoop ), volume, sounds::sound_t::combat,
+                           sound_msg, false, "vehicle", "scoop" );
         }
         std::vector<tripoint_bub_ms> parts_points;
         parts_points.reserve( 8 );
@@ -1216,8 +1218,10 @@ void vehicle::alarm( map &here )
                         _( "WHOOP WHOOP" ), _( "NEEeu NEEeu NEEeu" ), _( "BLEEEEEEP" ), _( "WREEP" )
                     }
                 };
-                sounds::sound( pos_bub( here ), static_cast<int>( rng( 45, 80 ) ),
-                               sounds::sound_t::alarm, random_entry_ref( sound_msgs ), false, "vehicle", "car_alarm" );
+                const int volume = rng( 45, 80 );
+                const std::string &sound_msg = random_entry_ref( sound_msgs );
+                sounds::sound( pos_bub( here ), static_cast<int>( volume ),
+                               sounds::sound_t::alarm, sound_msg, false, "vehicle", "car_alarm" );
             }
             if( one_in( 1000 ) ) {
                 is_alarm_on = false;

@@ -419,11 +419,15 @@ static bool mx_helicopter( map &m, const tripoint_abs_sm &abs_sub )
                 break;
         }
         if( !one_in( 4 ) ) {
-            wreckage->smash( m, 0.8f, 1.2f, 1.0f, { dice( 1, 8 ) - 5, dice( 1, 8 ) - 5 }, 6 + dice( 1,
-                             10 ) );
+            const int velocity_x = dice( 1, 8 );
+            const int velocity_y = dice( 1, 8 );
+            const int damage_roll = dice( 1, 10 );
+            wreckage->smash( m, 0.8f, 1.2f, 1.0f, { velocity_x - 5, velocity_y - 5 }, 6 + damage_roll );
         } else {
-            wreckage->smash( m, 0.1f, 0.9f, 1.0f, { dice( 1, 8 ) - 5, dice( 1, 8 ) - 5 }, 6 + dice( 1,
-                             10 ) );
+            const int velocity_x = dice( 1, 8 );
+            const int velocity_y = dice( 1, 8 );
+            const int damage_roll = dice( 1, 10 );
+            wreckage->smash( m, 0.1f, 0.9f, 1.0f, { velocity_x - 5, velocity_y - 5 }, 6 + damage_roll );
         }
     }
 
@@ -524,8 +528,12 @@ static bool mx_portal_in( map &m, const tripoint_abs_sm &abs_sub )
         //Lava seams originating from the portal
         case 5: {
             if( abs_sub.z() <= 0 ) {
-                point_bub_ms p1( rng( 1,    SEEX     - 3 ), rng( 1,    SEEY     - 3 ) );
-                point_bub_ms p2( rng( SEEX, SEEX * 2 - 3 ), rng( SEEY, SEEY * 2 - 3 ) );
+                const int p1_x = rng( 1, SEEX - 3 );
+                const int p1_y = rng( 1, SEEY - 3 );
+                point_bub_ms p1( p1_x, p1_y );
+                const int p2_x = rng( SEEX, SEEX * 2 - 3 );
+                const int p2_y = rng( SEEY, SEEY * 2 - 3 );
+                point_bub_ms p2( p2_x, p2_y );
                 // Pick a random cardinal direction to also spawn lava in
                 // This will make the lava a single connected line, not just on diagonals
                 static const std::array<direction, 4> possibilities = { { direction::EAST, direction::WEST, direction::NORTH, direction::SOUTH } };
@@ -573,7 +581,9 @@ static bool mx_portal_in( map &m, const tripoint_abs_sm &abs_sub )
             artifact_natural_property prop =
                 static_cast<artifact_natural_property>( rng( ARTPROP_NULL + 1, ARTPROP_MAX - 1 ) );
             m.create_anomaly( portal_location, prop );
-            m.spawn_artifact( p + tripoint( rng( -1, 1 ), rng( -1, 1 ), abs_sub.z() ),
+            const int artifact_x = rng( -1, 1 );
+            const int artifact_y = rng( -1, 1 );
+            m.spawn_artifact( p + tripoint( artifact_x, artifact_y, abs_sub.z() ),
                               relic_procgen_data_alien_reality, 5, 1000, -2000, true );
             break;
         }
@@ -806,14 +816,22 @@ static bool mx_roadworks( map &m, const tripoint_abs_sm &abs_sub )
         // road defects
         defects_from = point_bub_ms( 9, 7 ).rotate_in_map( turns );
         defects_to = point_bub_ms( 4, 16 ).rotate_in_map( turns );
-        defects_centered = point_bub_ms( rng( 4, 7 ), rng( 10, 16 ) ).rotate_in_map( turns );
+        const int defects_x = rng( 4, 7 );
+        const int defects_y = rng( 10, 16 );
+        defects_centered = point_bub_ms( defects_x, defects_y ).rotate_in_map( turns );
         // vehicle
-        veh = tripoint_bub_ms( rng( 4, 6 ), rng( 8, 10 ), abs_sub.z() ).rotate_in_map( turns );
+        const int veh_x = rng( 4, 6 );
+        const int veh_y = rng( 8, 10 );
+        veh = tripoint_bub_ms( veh_x, veh_y, abs_sub.z() ).rotate_in_map( turns );
         // equipment
         if( one_in( 2 ) ) {
-            equipment = point_bub_ms( rng( 0, 4 ), rng( 1, 2 ) ).rotate_in_map( turns );
+            const int equipment_x = rng( 0, 4 );
+            const int equipment_y = rng( 1, 2 );
+            equipment = point_bub_ms( equipment_x, equipment_y ).rotate_in_map( turns );
         } else {
-            equipment = point_bub_ms( rng( 0, 4 ), rng( 21, 22 ) ).rotate_in_map( turns );
+            const int equipment_x = rng( 0, 4 );
+            const int equipment_y = rng( 21, 22 );
+            equipment = point_bub_ms( equipment_x, equipment_y ).rotate_in_map( turns );
         }
     } else {
         // road barricade
@@ -842,14 +860,22 @@ static bool mx_roadworks( map &m, const tripoint_abs_sm &abs_sub )
                 defects_to = point_bub_ms( 21, 10 ).rotate_in_map( turns );
                 break;
         }
-        defects_centered = point_bub_ms( rng( 8, 14 ), rng( 8, 14 ) ).rotate_in_map( turns );
+        const int defects_x = rng( 8, 14 );
+        const int defects_y = rng( 8, 14 );
+        defects_centered = point_bub_ms( defects_x, defects_y ).rotate_in_map( turns );
         // vehicle
-        veh = tripoint_bub_ms( rng( 7, 15 ), rng( 7, 15 ), abs_sub.z() ).rotate_in_map( turns );
+        const int veh_x = rng( 7, 15 );
+        const int veh_y = rng( 7, 15 );
+        veh = tripoint_bub_ms( veh_x, veh_y, abs_sub.z() ).rotate_in_map( turns );
         // equipment
         if( one_in( 2 ) ) {
-            equipment = point_bub_ms( rng( 0, 1 ), rng( 2, 23 ) ).rotate_in_map( turns );
+            const int equipment_x = rng( 0, 1 );
+            const int equipment_y = rng( 2, 23 );
+            equipment = point_bub_ms( equipment_x, equipment_y ).rotate_in_map( turns );
         } else {
-            equipment = point_bub_ms( rng( 0, 22 ), rng( 22, 23 ) ).rotate_in_map( turns );
+            const int equipment_x = rng( 0, 22 );
+            const int equipment_y = rng( 22, 23 );
+            equipment = point_bub_ms( equipment_x, equipment_y ).rotate_in_map( turns );
         }
     }
     // road defects generator
@@ -873,8 +899,10 @@ static bool mx_roadworks( map &m, const tripoint_abs_sm &abs_sub )
     }
     // soil generator
     for( int i = 1; i <= 10; i++ ) {
-        m.spawn_item( point_bub_ms( rng( defects_from.x(), defects_to.x() ),
-                                    rng( defects_from.y(), defects_to.y() ) ), itype_material_soil );
+        const int soil_x = rng( defects_from.x(), defects_to.x() );
+        const int soil_y = rng( defects_from.y(), defects_to.y() );
+        m.spawn_item( point_bub_ms( soil_x,
+                                    soil_y ), itype_material_soil );
     }
     // vehicle placer
     switch( rng( 1, 6 ) ) {
@@ -1001,7 +1029,9 @@ static bool mx_looters( map &m, const tripoint_abs_sm &abs_sub )
         const tripoint_range<tripoint_bub_ms> points = m.points_in_radius( center, 1 );
         const int num = rng( 1, 3 );
         for( int i = 0; i < num; i++ ) {
-            m.add_field( random_entry( points ), fd_blood, rng( 1, 3 ) );
+            const tripoint_bub_ms blood_pos = random_entry( points );
+            const int blood_intensity = rng( 1, 3 );
+            m.add_field( blood_pos, fd_blood, blood_intensity );
         }
     }
 

@@ -1754,7 +1754,9 @@ void map::cut_down_tree( tripoint_bub_ms p, point_rel_ms dir )
         return;
     }
 
-    tripoint_bub_ms to = p + 3 * dir + point( rng( -1, 1 ), rng( -1, 1 ) );
+    const int dx = rng( -1, 1 );
+    const int dy = rng( -1, 1 );
+    tripoint_bub_ms to = p + 3 * dir + point( dx, dy );
 
     // TODO: make line_to type aware.
     std::vector<tripoint_bub_ms> tree = line_to( p, to, rng( 1, 8 ) );

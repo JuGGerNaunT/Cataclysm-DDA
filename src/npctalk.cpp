@@ -3316,8 +3316,9 @@ talk_effect_fun_t::func f_location_variable( const JsonObject &jo, std::string_v
             bool found = false;
             int min_radius = dov_min_radius.evaluate( d );
             for( int attempts = 0; attempts < 25; attempts++ ) {
-                target_pos = talker_pos + tripoint_rel_ms( rng( -max_radius, max_radius ), rng( -max_radius,
-                             max_radius ),
+                const int dx = rng( -max_radius, max_radius );
+                const int dy = rng( -max_radius, max_radius );
+                target_pos = talker_pos + tripoint_rel_ms( dx, dy,
                              0 );
                 if( ( !outdoor_only || here.is_outside( here.get_bub( target_pos ) ) ) &&
                     ( !passable_only || here.passable_through( here.get_bub( target_pos ) ) ) &&
@@ -6370,10 +6371,14 @@ talk_effect_fun_t::func f_knockback( const JsonObject &jo, std::string_view memb
 
         // if we pass target_pos == direction_pos to knockback()->continue_line() the game gonna crash
         if( direction_pos == target_pos ) {
-            point d2( rng( -1, 1 ), rng( -1, 1 ) );
+            const int dx = rng( -1, 1 );
+            const int dy = rng( -1, 1 );
+            point d2( dx, dy );
 
             while( d2 == point::zero ) {
-                d2 = point( rng( -1, 1 ), rng( -1, 1 ) );
+                const int dx = rng( -1, 1 );
+                const int dy = rng( -1, 1 );
+                d2 = point( dx, dy );
             }
 
             direction_pos += d2;

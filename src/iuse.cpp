@@ -855,7 +855,9 @@ std::optional<int> iuse::meth( Character *p, item_location &, const tripoint_bub
         map &here = get_map();
         // breathe out some smoke
         for( int i = 0; i < 3; i++ ) {
-            point_rel_ms offset( rng( -2, 2 ), rng( -2, 2 ) );
+            const int dx = rng( -2, 2 );
+            const int dy = rng( -2, 2 );
+            point_rel_ms offset( dx, dy );
             here.add_field( p->pos_bub() + offset, field_type_id( "fd_methsmoke" ), 2 );
         }
     } else {
@@ -1668,7 +1670,9 @@ std::optional<int> iuse::extinguisher( Character *p, item_location &it, const tr
         dest.x() += ( dest.x() - p_pos.x() );
         dest.y() += ( dest.y() - p_pos.y() );
 
-        here.mod_field_intensity( dest, fd_fire, std::min( 0 - rng( 0, 1 ) + rng( 0, 1 ), 0 ) );
+        const int decrease = rng( 0, 1 );
+        const int increase = rng( 0, 1 );
+        here.mod_field_intensity( dest, fd_fire, std::min( 0 - decrease + increase, 0 ) );
     }
 
     return 1;
@@ -3193,7 +3197,9 @@ std::optional<int> iuse::grenade_inc_act( Character *p, item_location &,
     map &here = get_map();
     int num_flames = rng( 3, 5 );
     for( int current_flame = 0; current_flame < num_flames; current_flame++ ) {
-        tripoint_bub_ms dest( pos + point( rng( -5, 5 ), rng( -5, 5 ) ) );
+        const int dx = rng( -5, 5 );
+        const int dy = rng( -5, 5 );
+        tripoint_bub_ms dest( pos + point( dx, dy ) );
         std::vector<tripoint_bub_ms> flames = line_to( pos, dest, 0, 0 );
         for( tripoint_bub_ms &flame : flames ) {
             here.add_field( flame, fd_fire, rng( 0, 2 ) );
@@ -3271,7 +3277,9 @@ std::optional<int> iuse::portal( Character *p, item_location &it, const tripoint
     if( p->cant_do_mounted() ) {
         return std::nullopt;
     }
-    tripoint_bub_ms t( pos.x() + rng( -2, 2 ), pos.y() + rng( -2, 2 ), pos.z() );
+    const int dx = rng( -2, 2 );
+    const int dy = rng( -2, 2 );
+    tripoint_bub_ms t( pos.x() + dx, pos.y() + dy, pos.z() );
     here.trap_set( t, tr_portal );
     return 1;
 }
@@ -6398,7 +6406,9 @@ std::optional<int> iuse::camera( Character *p, item_location &it, const tripoint
                 int dist = rl_dist( p->pos_bub(), trajectory_point );
 
                 int camera_bonus = it->has_flag( flag_CAMERA_PRO ) ? 10 : 0;
-                int photo_quality = 20 - rng( dist, dist * 2 ) * 2 + rng( camera_bonus / 2, camera_bonus );
+                const int distance_penalty = rng( dist, dist * 2 );
+                const int camera_roll = rng( camera_bonus / 2, camera_bonus );
+                int photo_quality = 20 - distance_penalty * 2 + camera_roll;
                 if( photo_quality > 5 ) {
                     photo_quality = 5;
                 }
