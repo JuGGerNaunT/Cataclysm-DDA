@@ -47,6 +47,7 @@
 #include "player_activity.h"
 #include "player_helpers.h"
 #include "point.h"
+#include "rng.h"
 #include "sleep.h"
 #include "sounds.h"
 #include "tileray.h"
@@ -1277,7 +1278,9 @@ TEST_CASE( "npc_displaced_while_asleep_does_not_walk_back", "[npc][needs][sleep]
 
 TEST_CASE( "woken_below_tired_resumes_only_where_rest_is_allowed", "[npc][needs][sleep]" )
 {
+    rng_set_engine_seed( 4242424242 );
     sleep_setup();
+    set_time( calendar::turn - time_past_midnight( calendar::turn ) + 1_days );
     scoped_weather_override clear_weather( weather_clear );
 
     SECTION( "a stranger with no commitment lies back down" ) {
