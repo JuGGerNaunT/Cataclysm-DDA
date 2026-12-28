@@ -28,7 +28,7 @@ std::vector<Point> get_sorted_tiles_by_distance( const Point &center, const Cont
         const int da = rl_dist( center, a );
         const int db = rl_dist( center, b );
 
-        return da < db;
+        return da != db ? da < db : a < b;
     };
 
     std::vector<Point> sorted( tiles.begin(), tiles.end() );
