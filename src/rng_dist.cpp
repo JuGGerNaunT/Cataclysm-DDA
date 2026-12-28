@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <random>
 #include <vector>
 
@@ -49,7 +50,8 @@ class portable_rng
         static uint64_t seeded_uint64( unsigned int seed, uint64_t lo, uint64_t hi );
 
     private:
-        static constexpr double two_pi = 6.283185307179586476925286766559;
+        static constexpr double ln_2 = 0.693147180559945309417232121458;
+        static constexpr double sqrt_half = 0.707106781186547524400844362105;
         static constexpr uint64_t engine_span = cata_default_random_engine::max() -
                                                 cata_default_random_engine::min() + 1;
         static constexpr uint64_t engine_span_squared = engine_span * engine_span;
@@ -63,6 +65,12 @@ class portable_rng
         static double unit_interval( cata_default_random_engine &eng );
         // Marsaglia and Tsang's method, with the usual boost for shapes below 1.
         static double gamma( cata_default_random_engine &eng, double shape );
+        // Natural logarithm of ( 1 + s ) / ( 1 - s ), for |s| below 0.18.
+        static double log_series( double s );
+        // Natural logarithm that rounds the same way with every standard library.
+        static double natural_log( double x );
+        // natural_log( 1 + x ) that keeps its precision for x near zero.
+        static double natural_log1p( double x );
 };
 
 } // namespace
@@ -158,15 +166,20 @@ double portable_rng::uniform_real( cata_default_random_engine &eng, double lo, d
 
 double portable_rng::normal( cata_default_random_engine &eng, double mean, double stddev )
 {
-    const double u1 = 1.0 - unit_interval( eng );
-    const double u2 = unit_interval( eng );
-    const double z = std::sqrt( -2.0 * std::log( u1 ) ) * std::cos( two_pi * u2 );
-    return mean + stddev * z;
+    double u;
+    double v;
+    double s;
+    do {
+        u = 2.0 * unit_interval( eng ) - 1.0;
+        v = 2.0 * unit_interval( eng ) - 1.0;
+        s = u * u + v * v;
+    } while( s >= 1.0 || s == 0.0 );
+    return mean + stddev * u * std::sqrt( -2.0 * natural_log( s ) / s );
 }
 
 double portable_rng::exponential( cata_default_random_engine &eng, double lambda )
 {
-    return -std::log( 1.0 - unit_interval( eng ) ) / lambda;
+    return -natural_log( 1.0 - unit_interval( eng ) ) / lambda;
 }
 
 double portable_rng::chi_squared( cata_default_random_engine &eng, double trial_num )
@@ -192,7 +205,7 @@ int portable_rng::poisson( cata_default_random_engine &eng, double mean )
     }
     // Hörmann's transformed rejection with squeeze (PTRS).
     const double slam = std::sqrt( mean );
-    const double loglam = std::log( mean );
+    const double loglam = natural_log( mean );
     const double b = 0.931 + 2.53 * slam;
     const double a = -0.059 + 0.02483 * b;
     const double invalpha = 1.1239 + 1.1328 / ( b - 3.4 );
@@ -208,7 +221,7 @@ int portable_rng::poisson( cata_default_random_engine &eng, double mean )
         if( k < 0 || ( us < 0.013 && v > us ) ) {
             continue;
         }
-        if( std::log( v ) + std::log( invalpha ) - std::log( a / ( us * us ) + b ) <=
+        if( natural_log( v ) + natural_log( invalpha ) - natural_log( a / ( us * us ) + b ) <=
             -mean + k * loglam - std::lgamma( k + 1 ) ) {
             return static_cast<int>( k );
         }
@@ -225,7 +238,7 @@ int portable_rng::binomial( cata_default_random_engine &eng, int trials, double 
     }
     const bool flipped = probability > 0.5;
     const double p = flipped ? 1.0 - probability : probability;
-    const double log_q = std::log1p( -p );
+    const double log_q = natural_log1p( -p );
     if( log_q == 0.0 ) {
         // p is too small to ever produce a success.
         return flipped ? trials : 0;
@@ -234,7 +247,7 @@ int portable_rng::binomial( cata_default_random_engine &eng, int trials, double 
     // A double, because a gap can be far larger than any integer type holds.
     double position = 0.0;
     while( true ) {
-        const double gap = std::log( 1.0 - unit_interval( eng ) ) / log_q;
+        const double gap = natural_log( 1.0 - unit_interval( eng ) ) / log_q;
         position += std::floor( gap ) + 1.0;
         if( position > trials ) {
             break;
@@ -345,10 +358,42 @@ double portable_rng::gamma( cata_default_random_engine &eng, double shape )
         } while( v <= 0.0 );
         v = v * v * v;
         const double u = 1.0 - unit_interval( eng );
-        if( std::log( u ) < 0.5 * x * x + d - d * v + d * std::log( v ) ) {
+        if( natural_log( u ) < 0.5 * x * x + d - d * v + d * natural_log( v ) ) {
             return d * v;
         }
     }
+}
+
+double portable_rng::log_series( double s )
+{
+    const double square = s * s;
+    double sum = 0.0;
+    for( int power = 19; power >= 1; power -= 2 ) {
+        sum = sum * square + 1.0 / power;
+    }
+    return 2.0 * s * sum;
+}
+
+double portable_rng::natural_log( double x )
+{
+    if( x <= 0.0 ) {
+        return -std::numeric_limits<double>::infinity();
+    }
+    int exponent = 0;
+    double mantissa = std::frexp( x, &exponent );
+    if( mantissa < sqrt_half ) {
+        mantissa *= 2.0;
+        --exponent;
+    }
+    return exponent * ln_2 + log_series( ( mantissa - 1.0 ) / ( mantissa + 1.0 ) );
+}
+
+double portable_rng::natural_log1p( double x )
+{
+    if( std::fabs( x ) < 0.29 ) {
+        return log_series( x / ( 2.0 + x ) );
+    }
+    return natural_log( 1.0 + x );
 }
 
 cata_default_random_engine &Random::engine()

@@ -127,12 +127,11 @@ TEST_CASE( "portable_rng_gives_the_same_values_on_every_platform", "[rng]" )
         rng_float( 0.0, 1.0 ), normal_roll( 0.0, 1.0 ), exponential_roll( 1.0 ), chi_squared_roll( 3.0 )
     };
     const std::vector<double> expected_doubles{
-        0.1777828765811264, -0.21567088418352745, 0.69075556805344873, 1.9049526553305267
+        0.1777828765811264, -1.0162891801572469, 0.69075556805344873, 4.1231761340292294
     };
     REQUIRE( doubles.size() == expected_doubles.size() );
     for( size_t i = 0; i < doubles.size(); ++i ) {
-        // The last bits of std::log and std::cos may differ between platforms.
-        CHECK( doubles[i] == Approx( expected_doubles[i] ).epsilon( 1e-9 ) );
+        CHECK( doubles[i] == expected_doubles[i] );
     }
 }
 
