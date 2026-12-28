@@ -644,6 +644,16 @@ void mapgen_river_curved( mapgendata &dat )
     m->rotate( rot );
 }
 
+// FNV-1a over the bytes of the value. std::hash of a number differs between standard libraries.
+static uint32_t forest_border_hash( uint32_t value )
+{
+    uint64_t hash = 14695981039346656037ULL;
+    for( int shift = 0; shift < 32; shift += 8 ) {
+        hash = ( hash ^ ( ( value >> shift ) & 0xffU ) ) * 1099511628211ULL;
+    }
+    return static_cast<uint32_t>( hash );
+}
+
 void mapgen_forest( mapgendata &dat )
 {
     map *const m = &dat.m;
@@ -756,10 +766,11 @@ void mapgen_forest( mapgendata &dat )
             // Use the corners of the overmap tiles as hash seeds.
             point_abs_ms global_corner = m->get_abs( tripoint_bub_ms( bd_x * SEEX * 2, bd_y * SEEY * 2,
                                          m->get_abs_sub().z() ) ).xy();
-            uint32_t net_hash = std::hash<uint32_t> {}( global_corner.x() ) ^ ( std::hash<int> {}( global_corner.y() )
+            uint32_t net_hash = forest_border_hash( global_corner.x() ) ^ ( forest_border_hash(
+                                    global_corner.y() )
                                 << 1 );
             uint32_t h_hash = net_hash;
-            uint32_t v_hash = std::hash<uint32_t> {}( net_hash );
+            uint32_t v_hash = forest_border_hash( net_hash );
             float h_unit_hash = static_cast<float>( h_hash ) / static_cast<float>( UINT32_MAX );
             float v_unit_hash = static_cast<float>( v_hash ) / static_cast<float>( UINT32_MAX );
             // Apply the box-muller transform to produce a gaussian distribution with the desired mean and deviation.
