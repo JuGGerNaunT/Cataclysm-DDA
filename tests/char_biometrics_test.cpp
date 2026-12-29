@@ -359,11 +359,17 @@ TEST_CASE( "character_weight_should_increase_with_their_body_size_and_BMI",
         for_each_size_category( [&dummies]( creature_size size ) {
             if( size != creature_size::huge ) {
                 creature_size next_size = static_cast< creature_size >( static_cast< int >( size ) + 1 );
-                CHECK( dummies[size]->bodyweight() < dummies[next_size]->bodyweight() );
+                const units::mass weight = dummies[size]->bodyweight();
+                const units::mass next_weight = dummies[next_size]->bodyweight();
+                CHECK( weight < next_weight );
             }
             avatar_ptr &dummy = dummies[size];
-            CHECK( bodyweight_kg_at_bmi( *dummy, 3.0f ) < bodyweight_kg_at_bmi( *dummy, 5.0f ) );
-            CHECK( bodyweight_kg_at_bmi( *dummy, 5.0f ) < bodyweight_kg_at_bmi( *dummy, 15.0f ) );
+            const float weight_at_3 = bodyweight_kg_at_bmi( *dummy, 3.0f );
+            const float weight_at_5 = bodyweight_kg_at_bmi( *dummy, 5.0f );
+            CHECK( weight_at_3 < weight_at_5 );
+            const float lower_weight = bodyweight_kg_at_bmi( *dummy, 5.0f );
+            const float weight_at_15 = bodyweight_kg_at_bmi( *dummy, 15.0f );
+            CHECK( lower_weight < weight_at_15 );
         } );
     };
 
