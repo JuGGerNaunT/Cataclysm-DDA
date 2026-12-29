@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "cata_assert.h"
+#include "cata_utility.h"
 
 namespace
 {
@@ -194,7 +195,7 @@ int portable_rng::poisson( cata_default_random_engine &eng, double mean )
     }
     if( mean < 10.0 ) {
         // Knuth's multiplication method.
-        const double limit = std::exp( -mean );
+        const double limit = portable_exp( -mean );
         int count = 0;
         double product = 1.0 - unit_interval( eng );
         while( product > limit ) {
@@ -344,7 +345,7 @@ double portable_rng::gamma( cata_default_random_engine &eng, double shape )
         return 0.0;
     }
     if( shape < 1.0 ) {
-        const double boost = std::pow( 1.0 - unit_interval( eng ), 1.0 / shape );
+        const double boost = portable_exp( natural_log( 1.0 - unit_interval( eng ) ) / shape );
         return gamma( eng, shape + 1.0 ) * boost;
     }
     const double d = shape - 1.0 / 3.0;

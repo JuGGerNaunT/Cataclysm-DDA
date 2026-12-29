@@ -155,6 +155,9 @@ double logarithmic( double t );
  */
 double logarithmic_range( int min, int max, int pos );
 
+// e to the power of x, rounded the same way with every standard library.
+double portable_exp( double x );
+
 /**
  * Clamp the value of a modifier in order to bound the resulting value
  *
