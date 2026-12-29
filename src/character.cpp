@@ -7155,7 +7155,8 @@ bool Character::can_sleep()
     }
     last_sleep_check = now;
 
-    const bool result = sleep_readiness() + rng( -8, 8 ) > 0;
+    const int sleep_roll = rng( -8, 8 );
+    const bool result = sleep_readiness() + sleep_roll > 0;
 
     if( has_active_bionic( bio_soporific ) ) {
         if( bio_soporific_powered_at_last_sleep_check && !has_power() ) {
