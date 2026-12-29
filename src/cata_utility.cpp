@@ -11,6 +11,7 @@
 #include <cstring>
 #include <exception>
 #include <fstream>
+#include <limits>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -158,9 +159,31 @@ bool match_include_exclude( std::string_view text, std::string filter )
 // This stuff could be moved elsewhere, but there
 // doesn't seem to be a good place to put it right now.
 
+// e to the power of x, rounded the same way with every standard library.
+static double portable_exp( double x )
+{
+    // Outside of these the result does not fit into a double.
+    if( x > 709.78 ) {
+        return std::numeric_limits<double>::infinity();
+    }
+    if( x < -745.13 ) {
+        return 0.0;
+    }
+    // ln( 2 ) split in two, so that subtracting a multiple of it stays exact.
+    constexpr double ln2_high = 6.93147180369123816490e-01;
+    constexpr double ln2_low = 1.90821492927058770002e-10;
+    const double power = std::floor( x / ( ln2_high + ln2_low ) + 0.5 );
+    const double rest = ( x - power * ln2_high ) - power * ln2_low;
+    double series = 1.0;
+    for( int term = 13; term > 0; --term ) {
+        series = 1.0 + series * rest / term;
+    }
+    return std::ldexp( series, static_cast<int>( power ) );
+}
+
 double logarithmic( double t )
 {
-    return 1 / ( 1 + std::exp( -t ) );
+    return 1 / ( 1 + portable_exp( -t ) );
 }
 
 double logarithmic_range( int min, int max, int pos )
