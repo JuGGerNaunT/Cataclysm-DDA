@@ -518,7 +518,7 @@ std::vector<int> Random::sequence( std::size_t count, int lo, int hi, int seed )
     result.reserve( count );
 
     // NOLINTNEXTLINE(cata-determinism)
-    cata_default_random_engine eng( seed );
+    cata_default_random_engine eng( static_cast<uint32_t>( seed ) );
     for( std::size_t i = 0; i < count; i++ ) {
         result.push_back( record( portable_mode ? portable_rng::uniform_int( eng, lo, hi ) :
                                   platform_rng::uniform_int( eng, lo, hi ) ) );
