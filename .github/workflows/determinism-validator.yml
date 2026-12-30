@@ -49,7 +49,7 @@ jobs:
     - name: Install dependencies
       run: |
         sudo apt-get update
-        sudo apt-get install libncursesw5-dev ccache gettext g++-9 valgrind libc6-dbg
+        sudo apt-get install libncursesw5-dev ccache gettext g++-9
         sudo locale-gen en_US.UTF-8 de_DE.UTF-8
 
     - name: ccache cache files
@@ -64,24 +64,15 @@ jobs:
       run: |
         make -j "$(nproc)" COMPILER=g++-9 CCACHE=1 RELEASE=1 TILES=0 SOUND=0 LOCALIZE=1 PCH=1 LINTJSON=0 ASTYLE=0 DEBUG_SYMBOLS=1 DEBUGSYMS=-g1 tests
 
-    - name: Repeat the tests without Valgrind
+    - name: Repeat the tests with stacks
       env:
         SEED: ${{ needs.seed.outputs.seed }}
       run: |
-        for i in 1 2 3 4 5 6; do
+        for i in 1 2 3 4 5 6 7 8; do
           ./tests/cata_test --use-colour no --rng-seed "$SEED" --order lex --user-dir="test_user_dir_$i" "$TEST_FILTER" > "run_$i.log" 2>&1 || true
           grep -a -o 'RNG|[0-9]*|[^|]*|[^ ]*' "run_$i.log" > "trace_$i.txt" || true
           echo "run $i: $(wc -l < "trace_$i.txt") draws, $(md5sum < "trace_$i.txt")"
         done
-
-    - name: Run the tests under Valgrind
-      env:
-        SEED: ${{ needs.seed.outputs.seed }}
-      run: |
-        valgrind --tool=memcheck --track-origins=yes --num-callers=40 --log-file=valgrind.log \
-          ./tests/cata_test --use-colour no --rng-seed "$SEED" --order lex --user-dir=test_user_dir_vg "$TEST_FILTER" > valgrind_run.log 2>&1 || true
-        grep -a -v 'RNG|' valgrind_run.log | tail -n 40
-        cat valgrind.log
 
     - name: Upload logs
       if: ${{ !cancelled() }}
@@ -89,6 +80,5 @@ jobs:
       with:
         name: valgrind
         path: |
-          valgrind.log
-          valgrind_run.log
+          run_*.log
           trace_*.txt
