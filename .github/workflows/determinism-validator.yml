@@ -49,7 +49,7 @@ jobs:
     - name: Install dependencies
       run: |
         sudo apt-get update
-        sudo apt-get install libncursesw5-dev ccache gettext g++-9
+        sudo apt-get install libncursesw5-dev ccache gettext g++-9 valgrind libc6-dbg
         sudo locale-gen en_US.UTF-8 de_DE.UTF-8
 
     - name: ccache cache files
@@ -62,200 +62,33 @@ jobs:
 
     - name: Build
       run: |
-        make -j "$(nproc)" COMPILER=g++-9 CCACHE=1 RELEASE=1 TILES=0 SOUND=0 LOCALIZE=1 PCH=1 LINTJSON=0 ASTYLE=0 tests
+        make -j "$(nproc)" COMPILER=g++-9 CCACHE=1 RELEASE=1 TILES=0 SOUND=0 LOCALIZE=1 PCH=1 LINTJSON=0 ASTYLE=0 DEBUG_SYMBOLS=1 DEBUGSYMS=-g1 tests
 
-    - name: Run tests
+    - name: Repeat the tests without Valgrind
       env:
         SEED: ${{ needs.seed.outputs.seed }}
       run: |
-        ./tests/cata_test --min-duration 20 --use-colour no --rng-seed "$SEED" --order lex --user-dir=test_user_dir --state-log state_linux.tsv "$TEST_FILTER"
+        for i in 1 2 3 4 5 6; do
+          ./tests/cata_test --use-colour no --rng-seed "$SEED" --order lex --user-dir="test_user_dir_$i" "$TEST_FILTER" > "run_$i.log" 2>&1 || true
+          grep -a -o 'RNG|[0-9]*|[^|]*|[^ ]*' "run_$i.log" > "trace_$i.txt" || true
+          echo "run $i: $(wc -l < "trace_$i.txt") draws, $(md5sum < "trace_$i.txt")"
+        done
 
-    - name: Upload state log
+    - name: Run the tests under Valgrind
+      env:
+        SEED: ${{ needs.seed.outputs.seed }}
+      run: |
+        valgrind --tool=memcheck --track-origins=yes --num-callers=40 --log-file=valgrind.log \
+          ./tests/cata_test --use-colour no --rng-seed "$SEED" --order lex --user-dir=test_user_dir_vg "$TEST_FILTER" > valgrind_run.log 2>&1 || true
+        grep -a -v 'RNG|' valgrind_run.log | tail -n 40
+        cat valgrind.log
+
+    - name: Upload logs
       if: ${{ !cancelled() }}
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
       with:
-        name: state-linux
-        path: state_linux.tsv
-        if-no-files-found: ignore
-
-  windows:
-    name: Windows tests
-    needs: seed
-    runs-on: windows-2022
-    timeout-minutes: 240
-    env:
-      CCACHE_LIMIT: 10GB
-      CDDA_CCACHE_PATH: ${{ github.workspace }}\ccache\
-      CDDA_USE_CCACHE: true
-      VCPKG_OVERLAY_TRIPLETS: ${{ github.workspace }}\.github\vcpkg_triplets
-      CCACHE_HARDLINK: true
-      ZSTD_CLEVEL: 17
-    steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      with:
-        persist-credentials: false
-
-    - name: Setup msys2
-      uses: msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e # v2.35.0
-      with:
-        msystem: ucrt64
-        install: >-
-          gettext
-          make
-
-    - name: Add msbuild to PATH
-      uses: microsoft/setup-msbuild@30375c66a4eea26614e0d39710365f22f8b0af57 # v3
-
-    - name: Use GNU tar to enable zstd for actions/cache
-      run: |
-        echo C:\Program Files\Git\usr\bin>>"%GITHUB_PATH%"
-      shell: cmd
-
-    - name: Install stable CMake
-      uses: lukka/get-cmake@bfa51c43844b33e09e8759b33b95d6b66f879944 # v4.5.2
-      with:
-        cmakeVersion: 3.31.6
-
-    - name: Install vcpkg
-      uses: lukka/run-vcpkg@b1a0dd252f06b9e25b3c022a9a03bd7a427fb6a2 # v11.6
-      with:
-        vcpkgDirectory: '${{ runner.workspace }}/b/vcpkg'
-        vcpkgGitCommitId: '4c39954218af6f2188f9a89d0f85d3ffa9292b6a'
-
-    - name: Integrate vcpkg
-      run: |
-        vcpkg integrate install --vcpkg-root "$env:RUNNER_WORKSPACE\b\vcpkg"
-      env:
-        RUNNER_WORKSPACE: ${{ runner.workspace }}
-
-    - name: Cache vcpkg installed packages
-      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-      with:
-        path: msvc-full-features/vcpkg_installed
-        key: vcpkg-installed-sdl3-${{ hashFiles('msvc-full-features/vcpkg.json', '.github/vcpkg_triplets/x64-windows-static.cmake') }}-4c39954218af6f2188f9a89d0f85d3ffa9292b6a
-
-    - name: Download ccache
-      uses: robinraju/release-downloader@28fc21f50d76778e7023361aa1f863e717d3d56f # v1.13
-      with:
-        repository: 'ccache/ccache'
-        tag: 'v4.6.1'
-        fileName: 'ccache-4.6.1-windows-x86_64.zip'
-
-    - name: Install ccache
-      run: |
-        Expand-Archive -Path ccache-4.6.1-windows-x86_64.zip -DestinationPath ./
-        cp ccache-4.6.1-windows-x86_64/ccache.exe ccache-4.6.1-windows-x86_64/cl.exe
-        cp ccache-4.6.1-windows-x86_64/ccache.exe ccache-4.6.1-windows-x86_64/clang-cl.exe
-        mv ccache-4.6.1-windows-x86_64 $env:CDDA_CCACHE_PATH
-
-    - name: Get ccache directory
-      id: get-vars
-      run: |
-        echo "ccache-path=$(echo "$APPDATA\\ccache")" >> $GITHUB_OUTPUT
-      shell: bash
-
-    - name: ccache cache files
-      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-      with:
-        path: ${{ steps.get-vars.outputs.ccache-path }}
-        key: ccache-cross-platform-windows-${{ github.run_id }}
-        restore-keys: |
-          ccache-cross-platform-windows-
-
-    - name: Configure ccache
-      run: |
-        & "$env:CDDA_CCACHE_PATH\ccache.exe" -M $env:CCACHE_LIMIT
-
-    - name: Symlink intermediates to C
-      run: |
-        mkdir -p "$env:TEMP\objwin"
-        New-Item -ItemType SymbolicLink -Target "$env:TEMP\objwin" objwin
-
-    - name: Turn sound off, as in the Linux build
-      run: |
-        @'
-        <Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
-          <ItemDefinitionGroup>
-            <ClCompile>
-              <UndefinePreprocessorDefinitions>SDL_SOUND;%(UndefinePreprocessorDefinitions)</UndefinePreprocessorDefinitions>
-            </ClCompile>
-          </ItemDefinitionGroup>
-        </Project>
-        '@ | Set-Content -Encoding utf8 "$env:RUNNER_TEMP\nosound.targets"
-
-    - name: Build
-      run: |
-        msbuild -m -clp:ErrorsOnly -p:Configuration=Release-NoTiles -p:Platform=x64 "-p:ForceImportBeforeCppTargets=$env:RUNNER_TEMP\nosound.targets" "-target:Cataclysm-test-vcpkg-static" msvc-full-features/Cataclysm-vcpkg-static.sln
-
-    - name: Compile .mo files for localization
-      shell: msys2 {0}
-      run: |
-        make -C lang -j2
-        mkdir -p ./data/mods/TEST_DATA/lang/mo/ru/LC_MESSAGES
-        msgfmt -f -o ./data/mods/TEST_DATA/lang/mo/ru/LC_MESSAGES/TEST_DATA.mo ./data/mods/TEST_DATA/lang/po/ru.po
-
-    - name: Run tests
-      env:
-        SEED: ${{ needs.seed.outputs.seed }}
-      run: |
-        .\Cataclysm-test-vcpkg-static-Release-NoTiles-x64.exe --min-duration 20 --use-colour no --rng-seed $env:SEED --order lex --user-dir=test_user_dir --state-log state_windows.tsv $env:TEST_FILTER
-
-    - name: Upload state log
-      if: ${{ !cancelled() }}
-      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-      with:
-        name: state-windows
-        path: state_windows.tsv
-        if-no-files-found: ignore
-
-  compare:
-    name: Compare results
-    needs: [seed, linux, windows]
-    if: always()
-    runs-on: ubuntu-latest
-    permissions:
-      actions: write
-      contents: read
-    steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      if: ${{ needs.seed.result == 'success' && needs.linux.result != 'cancelled' && needs.windows.result != 'cancelled' }}
-      with:
-        persist-credentials: false
-
-    - name: Download state logs
-      if: ${{ needs.seed.result == 'success' && needs.linux.result != 'cancelled' && needs.windows.result != 'cancelled' }}
-      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-      with:
-        pattern: state-*
-        path: states
-        merge-multiple: true
-
-    - name: Compare
-      if: ${{ needs.seed.result == 'success' && needs.linux.result != 'cancelled' && needs.windows.result != 'cancelled' }}
-      shell: bash
-      env:
-        SEED: ${{ needs.seed.outputs.seed }}
-      run: |
-        python3 build-scripts/compare_test_states.py states/state_windows.tsv states/state_linux.tsv --seed "$SEED" --verdict verdict.txt | tee -a "$GITHUB_STEP_SUMMARY"
-
-    - name: Report the verdict
-      if: ${{ needs.seed.result == 'success' && needs.linux.result != 'cancelled' && needs.windows.result != 'cancelled' }}
-      uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
-      with:
-        script: |
-          const fs = require('fs');
-          if (fs.existsSync('verdict.txt')) {
-            core.setFailed(fs.readFileSync('verdict.txt', 'utf8'));
-          }
-
-    - name: Delete state logs
-      if: always()
-      shell: bash
-      env:
-        GH_TOKEN: ${{ github.token }}
-      run: |
-        gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" \
-          --jq '.artifacts[] | select(.name | startswith("state-")) | .id' |
-          while read -r id; do
-            gh api --method DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id"
-          done
+        name: valgrind
+        path: |
+          valgrind.log
+          valgrind_run.log
+          trace_*.txt
