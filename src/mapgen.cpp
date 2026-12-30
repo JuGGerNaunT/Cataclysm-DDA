@@ -1840,9 +1840,17 @@ mapgen_arguments mapgen_parameters::get_args(
     const mapgendata &md, mapgen_parameter_scope scope ) const
 {
     std::unordered_map<std::string, cata_variant> result;
+    std::vector<const std::pair<const std::string, mapgen_parameter> *> ordered;
+    ordered.reserve( map.size() );
     for( const std::pair<const std::string, mapgen_parameter> &p : map ) {
-        const std::string &param_name = p.first;
-        const mapgen_parameter &param = p.second;
+        ordered.push_back( &p );
+    }
+    std::sort( ordered.begin(), ordered.end(), []( const auto * lhs, const auto * rhs ) {
+        return lhs->first < rhs->first;
+    } );
+    for( const std::pair<const std::string, mapgen_parameter> *p : ordered ) {
+        const std::string &param_name = p->first;
+        const mapgen_parameter &param = p->second;
         if( param.scope() == scope ) {
             cata_variant value = md.get_arg_or( param_name, param.get( md ) );
             result.emplace( param_name, value );
