@@ -86,7 +86,10 @@ class Random
         static cata_default_random_engine &engine();
         // Adds a generated value to the history and returns it.
         template<typename T>
-        static T record( T value );
+        static T record( T value, const char *kind = __builtin_FUNCTION() );
+
+    public:
+        inline static bool tracing = false;
 };
 
 // All PRNG functions use an engine, see the C++11 <random> header

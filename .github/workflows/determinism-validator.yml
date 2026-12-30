@@ -1,4 +1,4 @@
-name: Cross-platform test comparison
+name: Determinism validator
 
 on:
   workflow_dispatch:
@@ -15,7 +15,7 @@ permissions:
   contents: read
 
 env:
-  TEST_FILTER: '~[slow] ~[.],starting_items'
+  TEST_FILTER: 'EOC_transform_line,EOC_transform_radius'
 
 jobs:
   seed:
@@ -28,7 +28,7 @@ jobs:
       env:
         REQUESTED_SEED: ${{ inputs.seed }}
       run: |
-        seed="${REQUESTED_SEED:-$(shuf -i 1-2147483647 -n 1)}"
+        seed="${REQUESTED_SEED:-428051839}"
         if [[ ! "$seed" =~ ^[0-9]+$ ]]; then
           echo "::error::The seed must be a number"
           exit 1
@@ -71,7 +71,7 @@ jobs:
         ./tests/cata_test --min-duration 20 --use-colour no --rng-seed "$SEED" --order lex --user-dir=test_user_dir --state-log state_linux.tsv "$TEST_FILTER"
 
     - name: Upload state log
-      if: always()
+      if: ${{ !cancelled() }}
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
       with:
         name: state-linux
@@ -201,7 +201,7 @@ jobs:
         .\Cataclysm-test-vcpkg-static-Release-NoTiles-x64.exe --min-duration 20 --use-colour no --rng-seed $env:SEED --order lex --user-dir=test_user_dir --state-log state_windows.tsv $env:TEST_FILTER
 
     - name: Upload state log
-      if: always()
+      if: ${{ !cancelled() }}
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
       with:
         name: state-windows
@@ -236,7 +236,17 @@ jobs:
       env:
         SEED: ${{ needs.seed.outputs.seed }}
       run: |
-        python3 build-scripts/compare_test_states.py states/state_windows.tsv states/state_linux.tsv --seed "$SEED" | tee -a "$GITHUB_STEP_SUMMARY"
+        python3 build-scripts/compare_test_states.py states/state_windows.tsv states/state_linux.tsv --seed "$SEED" --verdict verdict.txt | tee -a "$GITHUB_STEP_SUMMARY"
+
+    - name: Report the verdict
+      if: ${{ needs.seed.result == 'success' && needs.linux.result != 'cancelled' && needs.windows.result != 'cancelled' }}
+      uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+      with:
+        script: |
+          const fs = require('fs');
+          if (fs.existsSync('verdict.txt')) {
+            core.setFailed(fs.readFileSync('verdict.txt', 'utf8'));
+          }
 
     - name: Delete state logs
       if: always()

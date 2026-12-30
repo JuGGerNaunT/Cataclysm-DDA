@@ -2,7 +2,8 @@
 """Compare the state logs of two test runs made with the same seed.
 
 The logs are written by the test binary with --state-log. A Markdown summary
-is printed, and the exit code is 1 if the runs differ.
+is printed, and the exit code is 1 if the runs differ. With --verdict the reason
+is written to that file instead, and the exit code is 0.
 """
 
 import argparse
@@ -56,11 +57,21 @@ def failed_tests(tests):
         for sections in tests.values())
 
 
+def fail(verdict_path, message):
+    """Report why the comparison failed and return the exit code."""
+    if not verdict_path:
+        return 1
+    with open(verdict_path, 'w', encoding='utf-8') as verdict:
+        verdict.write(message)
+    return 0
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('windows_log')
     parser.add_argument('linux_log')
     parser.add_argument('--seed', required=True)
+    parser.add_argument('--verdict')
     args = parser.parse_args()
 
     windows = load(args.windows_log)
@@ -76,7 +87,9 @@ def main():
     if missing:
         print('**No results from: {}.** Check the log of that job.'
               .format(', '.join(missing)))
-        return 1
+        return fail(args.verdict,
+                    'No results from {}, so nothing was compared.'
+                    .format(' and '.join(missing)))
 
     names = list(linux) + [name for name in windows if name not in linux]
     compared = [name for name in names if name not in EXPECTED_TO_DIFFER]
@@ -110,7 +123,10 @@ def main():
         print('- `{}`: {}'.format(name, found))
     print()
     print('</details>')
-    return 1
+    return fail(args.verdict,
+                '{} of {} tests differ between Windows and Linux. First: {}. '
+                'See the summary for the full list.'
+                .format(len(mismatched), len(compared), mismatched[0][0]))
 
 
 if __name__ == '__main__':

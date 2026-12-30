@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <iostream>
 #include <limits>
 #include <random>
 #include <vector>
@@ -407,7 +408,7 @@ cata_default_random_engine &Random::engine()
 }
 
 template<typename T>
-T Random::record( T value )
+T Random::record( T value, const char *kind )
 {
     static_assert( sizeof( T ) <= sizeof( uint64_t ), "value does not fit the history hash" );
     uint64_t bits = 0;
@@ -415,6 +416,11 @@ T Random::record( T value )
     draw_hash = ( draw_hash ^ bits ) * 1099511628211ULL;
     draw_hash ^= draw_hash >> 32;
     ++draw_count;
+    if( tracing ) {
+        const std::streamsize precision = std::cout.precision( 17 );
+        std::cout << "RNG|" << draw_count << "|" << kind << "|" << value << std::endl;
+        std::cout.precision( precision );
+    }
     return value;
 }
 

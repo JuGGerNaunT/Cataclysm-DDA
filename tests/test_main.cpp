@@ -295,6 +295,10 @@ struct CataListener : Catch::TestEventListenerBase {
         }
         current_test = testInfo.name;
         Random::reset_history();
+        Random::tracing = current_test.rfind( "EOC_transform_", 0 ) == 0;
+        if( Random::tracing ) {
+            std::cout << "RNG|case|" << current_test << std::endl;
+        }
     }
 
     void sectionStarting( Catch::SectionInfo const &sectionInfo ) override {
