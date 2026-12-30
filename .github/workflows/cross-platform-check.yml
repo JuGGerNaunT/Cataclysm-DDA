@@ -9,7 +9,7 @@ on:
         type: string
   push:
     branches:
-    - ci/cross-platform-check
+    - temp/cross-platform-check-with-fixes
 
 permissions:
   contents: read
