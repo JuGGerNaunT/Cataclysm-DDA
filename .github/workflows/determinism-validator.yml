@@ -185,7 +185,7 @@ jobs:
 
     - name: Build
       run: |
-        msbuild -m -clp:ErrorsOnly -p:BACKTRACE=1 -p:Configuration=Release-NoTiles -p:Platform=x64 "-p:ForceImportBeforeCppTargets=$env:RUNNER_TEMP\nosound.targets" "-target:Cataclysm-test-vcpkg-static" msvc-full-features/Cataclysm-vcpkg-static.sln
+        msbuild -m -clp:ErrorsOnly -p:Configuration=Release-NoTiles -p:Platform=x64 "-p:ForceImportBeforeCppTargets=$env:RUNNER_TEMP\nosound.targets" "-target:Cataclysm-test-vcpkg-static" msvc-full-features/Cataclysm-vcpkg-static.sln
 
     - name: Compile .mo files for localization
       shell: msys2 {0}
