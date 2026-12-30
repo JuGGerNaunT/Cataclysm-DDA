@@ -13,6 +13,7 @@
 
 #include "cata_assert.h"
 #include "cata_utility.h"
+#include "debug.h"
 
 namespace
 {
@@ -420,6 +421,13 @@ T Random::record( T value, const char *kind )
         const std::streamsize precision = std::cout.precision( 17 );
         std::cout << "RNG|" << draw_count << "|" << kind << "|" << value << std::endl;
         std::cout.precision( precision );
+#if defined(BACKTRACE)
+        if( draw_count >= 513566 && draw_count <= 513576 ) {
+            std::cout << "STACK|begin|" << draw_count << std::endl;
+            debug_write_backtrace( std::cout );
+            std::cout << "STACK|end|" << draw_count << std::endl;
+        }
+#endif
     }
     return value;
 }
