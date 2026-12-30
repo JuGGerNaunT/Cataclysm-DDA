@@ -6,8 +6,10 @@
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
+#include <cstdint>
 #include <cstdlib>
 #include <exception>
+#include <fstream>
 #include <functional>
 #include <iostream>
 #include <memory>
@@ -45,6 +47,8 @@
 #include "map.h"
 #include "messages.h"
 #include "mission.h"
+#include "monster.h"
+#include "mtype.h"
 #include "options.h"
 #include "overmap.h"
 #include "overmapbuffer.h"
@@ -68,6 +72,8 @@ static bool dont_save{ false };
 static option_overrides_t option_overrides_for_test_suite;
 static std::string error_fmt = "human-readable";
 static int rng_seed_fuzz_iterations = 0;
+static std::string state_log_path;
+static std::ofstream state_log;
 
 static std::chrono::system_clock::time_point start_time;
 static std::chrono::system_clock::time_point end_time;
@@ -220,6 +226,35 @@ unsigned int default_seed()
     return seed;
 }
 
+// FNV-1a hash of the text.
+uint64_t hash_string( const std::string &text )
+{
+    uint64_t hash = 14695981039346656037ULL;
+    for( const char c : text ) {
+        hash = ( hash ^ static_cast<unsigned char>( c ) ) * 1099511628211ULL;
+    }
+    return hash;
+}
+
+// Writes one tab separated line describing the state after a test section, so that
+// runs of two builds with the same seed can be compared.
+void write_state( const std::string &test_name, const Catch::SectionStats &stats,
+                  bool game_loaded )
+{
+    int monster_count = 0;
+    uint64_t monster_hash = 0;
+    if( game_loaded ) {
+        for( const monster &critter : g->all_monsters() ) {
+            ++monster_count;
+            monster_hash += hash_string( critter.type->id.str() + critter.pos_abs().to_string_writable() );
+        }
+    }
+    state_log << test_name << '\t' << stats.sectionInfo.name
+              << '\t' << Random::history_hash() << '\t' << Random::history_count()
+              << '\t' << stats.assertions.total() << '\t' << stats.assertions.failed
+              << '\t' << monster_count << '\t' << monster_hash << std::endl;
+}
+
 struct CataListener : Catch::TestEventListenerBase {
     using TestEventListenerBase::TestEventListenerBase;
 
@@ -234,6 +269,8 @@ struct CataListener : Catch::TestEventListenerBase {
     void testRunEnded( Catch::TestRunStats const & ) override {
         end_time = std::chrono::system_clock::now();
     }
+
+    std::string current_test;
 
     void testCaseStarting( Catch::TestCaseInfo const &testInfo ) override {
         if( !game_initialized && !fail_to_init_game_state ) {
@@ -256,6 +293,8 @@ struct CataListener : Catch::TestEventListenerBase {
                 DebugLog( D_INFO, DC_ALL ) << "Game data loaded" << std::endl;
             }
         }
+        current_test = testInfo.name;
+        Random::reset_history();
     }
 
     void sectionStarting( Catch::SectionInfo const &sectionInfo ) override {
@@ -274,6 +313,9 @@ struct CataListener : Catch::TestEventListenerBase {
 
     void sectionEnded( Catch::SectionStats const &sectionStats ) override {
         TestEventListenerBase::sectionEnded( sectionStats );
+        if( state_log.is_open() ) {
+            write_state( current_test, sectionStats, game_initialized );
+        }
         if( !sectionStats.assertions.allPassed() ||
             m_config->includeSuccessfulResults() ) {
             std::vector<std::pair<std::string, std::string>> messages =
@@ -398,6 +440,9 @@ int main( int argc, const char *argv[] )
                  | Opt( limit_debug_level, "number" )
                  ["--set-debug-level-mask"]
                  ( "[CataclysmDDA] Set debug level bitmask - see `enum DebugLevel` in src/debug.h for individual bits definition" )
+                 | Opt( state_log_path, "filename" )
+                 ["--state-log"]
+                 ( "[CataclysmDDA] Write the random and monster state after every test section to a file" )
                  | Opt( rng_seed_fuzz_iterations, "N" )
                  ["--rng-seed-fuzz"]
                  // NOLINTNEXTLINE(cata-text-style)
@@ -425,6 +470,14 @@ int main( int argc, const char *argv[] )
     }
 
     option_overrides_for_test_suite = extract_option_overrides( option_overrides );
+
+    if( !state_log_path.empty() ) {
+        state_log.open( state_log_path, std::ios::binary );
+        if( !state_log ) {
+            printf( "Cannot write state log %s", state_log_path.c_str() );
+            return EXIT_FAILURE;
+        }
+    }
 
     if( error_fmt == "github-action" ) {
         // NOLINTNEXTLINE(cata-tests-must-restore-global-state)

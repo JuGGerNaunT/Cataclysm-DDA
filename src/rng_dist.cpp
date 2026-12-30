@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <limits>
 #include <random>
 #include <vector>
@@ -405,6 +406,34 @@ cata_default_random_engine &Random::engine()
     return eng;
 }
 
+template<typename T>
+T Random::record( T value )
+{
+    static_assert( sizeof( T ) <= sizeof( uint64_t ), "value does not fit the history hash" );
+    uint64_t bits = 0;
+    std::memcpy( &bits, &value, sizeof( T ) );
+    draw_hash = ( draw_hash ^ bits ) * 1099511628211ULL;
+    draw_hash ^= draw_hash >> 32;
+    ++draw_count;
+    return value;
+}
+
+void Random::reset_history()
+{
+    draw_hash = initial_history_hash;
+    draw_count = 0;
+}
+
+uint64_t Random::history_hash()
+{
+    return draw_hash;
+}
+
+uint64_t Random::history_count()
+{
+    return draw_count;
+}
+
 void Random::set_seed( unsigned int seed )
 {
     if( seed != 0 ) {
@@ -414,56 +443,56 @@ void Random::set_seed( unsigned int seed )
 
 unsigned int Random::bits()
 {
-    return portable_mode ? portable_rng::uint_bits( engine() ) :
-           platform_rng::uint_bits( engine() );
+    return record( portable_mode ? portable_rng::uint_bits( engine() ) :
+                   platform_rng::uint_bits( engine() ) );
 }
 
 int Random::uniform_int( int lo, int hi )
 {
-    return portable_mode ? portable_rng::uniform_int( engine(), lo, hi ) :
-           platform_rng::uniform_int( engine(), lo, hi );
+    return record( portable_mode ? portable_rng::uniform_int( engine(), lo, hi ) :
+                   platform_rng::uniform_int( engine(), lo, hi ) );
 }
 
 double Random::uniform_real( double lo, double hi )
 {
-    return portable_mode ? portable_rng::uniform_real( engine(), lo, hi ) :
-           platform_rng::uniform_real( engine(), lo, hi );
+    return record( portable_mode ? portable_rng::uniform_real( engine(), lo, hi ) :
+                   platform_rng::uniform_real( engine(), lo, hi ) );
 }
 
 double Random::normal( double mean, double stddev )
 {
-    return portable_mode ? portable_rng::normal( engine(), mean, stddev ) :
-           platform_rng::normal( engine(), mean, stddev );
+    return record( portable_mode ? portable_rng::normal( engine(), mean, stddev ) :
+                   platform_rng::normal( engine(), mean, stddev ) );
 }
 
 double Random::exponential( double lambda )
 {
-    return portable_mode ? portable_rng::exponential( engine(), lambda ) :
-           platform_rng::exponential( engine(), lambda );
+    return record( portable_mode ? portable_rng::exponential( engine(), lambda ) :
+                   platform_rng::exponential( engine(), lambda ) );
 }
 
 double Random::chi_squared( double trial_num )
 {
-    return portable_mode ? portable_rng::chi_squared( engine(), trial_num ) :
-           platform_rng::chi_squared( engine(), trial_num );
+    return record( portable_mode ? portable_rng::chi_squared( engine(), trial_num ) :
+                   platform_rng::chi_squared( engine(), trial_num ) );
 }
 
 int Random::poisson( double mean )
 {
-    return portable_mode ? portable_rng::poisson( engine(), mean ) :
-           platform_rng::poisson( engine(), mean );
+    return record( portable_mode ? portable_rng::poisson( engine(), mean ) :
+                   platform_rng::poisson( engine(), mean ) );
 }
 
 int Random::binomial( int trials, double probability )
 {
-    return portable_mode ? portable_rng::binomial( engine(), trials, probability ) :
-           platform_rng::binomial( engine(), trials, probability );
+    return record( portable_mode ? portable_rng::binomial( engine(), trials, probability ) :
+                   platform_rng::binomial( engine(), trials, probability ) );
 }
 
 int Random::discrete( const std::vector<double> &weights )
 {
-    return portable_mode ? portable_rng::discrete( engine(), weights ) :
-           platform_rng::discrete( engine(), weights );
+    return record( portable_mode ? portable_rng::discrete( engine(), weights ) :
+                   platform_rng::discrete( engine(), weights ) );
 }
 
 void Random::set_portable_mode( bool portable )
@@ -473,8 +502,8 @@ void Random::set_portable_mode( bool portable )
 
 uint64_t Random::seeded_uint64( unsigned int seed, uint64_t lo, uint64_t hi )
 {
-    return portable_mode ? portable_rng::seeded_uint64( seed, lo, hi ) :
-           platform_rng::seeded_uint64( seed, lo, hi );
+    return record( portable_mode ? portable_rng::seeded_uint64( seed, lo, hi ) :
+                   platform_rng::seeded_uint64( seed, lo, hi ) );
 }
 
 std::vector<int> Random::sequence( std::size_t count, int lo, int hi, int seed )
@@ -485,8 +514,8 @@ std::vector<int> Random::sequence( std::size_t count, int lo, int hi, int seed )
     // NOLINTNEXTLINE(cata-determinism)
     cata_default_random_engine eng( seed );
     for( std::size_t i = 0; i < count; i++ ) {
-        result.push_back( portable_mode ? portable_rng::uniform_int( eng, lo, hi ) :
-                          platform_rng::uniform_int( eng, lo, hi ) );
+        result.push_back( record( portable_mode ? portable_rng::uniform_int( eng, lo, hi ) :
+                                  platform_rng::uniform_int( eng, lo, hi ) ) );
     }
     return result;
 }
