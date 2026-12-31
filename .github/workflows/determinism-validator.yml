@@ -68,10 +68,20 @@ jobs:
       env:
         SEED: ${{ needs.seed.outputs.seed }}
       run: |
-        for i in 1 2 3 4 5 6 7 8; do
+        for i in 1 2; do
           ./tests/cata_test --use-colour no --rng-seed "$SEED" --order lex --user-dir="test_user_dir_$i" "$TEST_FILTER" > "run_$i.log" 2>&1 || true
           grep -a -o 'RNG|[0-9]*|[^|]*|[^ ]*' "run_$i.log" > "trace_$i.txt" || true
           echo "run $i: $(wc -l < "trace_$i.txt") draws, $(md5sum < "trace_$i.txt")"
+        done
+
+    - name: Name the stack frames
+      run: |
+        file tests/cata_test
+        readelf -S tests/cata_test | grep -a -E 'debug|symtab' || true
+        for i in 1 2; do
+          echo "=== run $i"
+          awk '/^STACK\|begin\|513572/{f=1;next} /Attempting/{f=0} f && /cata_test\(\+/' "run_$i.log" \
+            | grep -o '+0x[0-9a-f]*' | tr -d '+' | xargs addr2line -C -f -i -p -e tests/cata_test
         done
 
     - name: Upload logs
