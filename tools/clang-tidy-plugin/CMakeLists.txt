@@ -12,7 +12,6 @@ set(CataAnalyzerSrc
         AssertCheck.cpp
         AvoidAlternativeTokensCheck.cpp
         CataTidyModule.cpp
-        CombineLocalsIntoPointCheck.cpp
         DeterminismCheck.cpp
         HeaderGuardCheck.cpp
         JsonTranslationInputCheck.cpp
