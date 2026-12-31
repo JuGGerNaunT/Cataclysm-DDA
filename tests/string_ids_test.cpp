@@ -180,3 +180,35 @@ TEST_CASE( "string_id_creation_benchmark", "[.][string_id][benchmark]" )
         return trait_group::Trait_group_tag( test_strings[( i++ % num_test_strings )] ).is_empty();
     };
 }
+
+TEST_CASE( "string_id_order_does_not_depend_on_creation_order", "[string_id]" )
+{
+    struct test_obj {};
+    using id = string_id<test_obj>;
+
+    // Descending and interleaved runs, long enough to use up the gaps between neighbors.
+    std::vector<std::string> names;
+    for( int i = 999; i >= 0; --i ) {
+        names.push_back( "order_desc_" + std::to_string( 1000 + i ) );
+    }
+    for( int i = 0; i < 1000; ++i ) {
+        names.push_back( "order_mixed_" + std::to_string( ( i * 617 ) % 1000 ) );
+    }
+    names.emplace_back( "order_" );
+    names.emplace_back( "" );
+
+    std::vector<id> ids;
+    ids.reserve( names.size() );
+    for( const std::string &name : names ) {
+        ids.emplace_back( name );
+    }
+    std::sort( ids.begin(), ids.end() );
+    std::sort( names.begin(), names.end() );
+
+    std::vector<std::string> sorted_ids;
+    sorted_ids.reserve( ids.size() );
+    for( const id &elem : ids ) {
+        sorted_ids.push_back( elem.str() );
+    }
+    CHECK( sorted_ids == names );
+}

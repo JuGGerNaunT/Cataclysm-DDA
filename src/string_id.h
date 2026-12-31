@@ -116,7 +116,8 @@ template<> struct string_id_params<Trait_group> {
 class string_identity_static
 {
     private:
-        int _id;
+        // Index of the interned string. It says nothing about the order of the strings.
+        int _index;
 #ifdef CATA_STRING_ID_DEBUGGING
         // In non-release builds add a char* pointing to the string version of
         // the id so that it's easier to figure out what id it is in a
@@ -124,7 +125,7 @@ class string_identity_static
         const char *_string_id = nullptr;
 #endif
         string_identity_static()
-            : _id( empty_interned_string() )
+            : _index( empty_interned_string() )
 #ifdef CATA_STRING_ID_DEBUGGING
             , _string_id( "" )
 #endif
@@ -132,28 +133,40 @@ class string_identity_static
 
         template<typename S, class = std::enable_if_t<std::is_convertible_v<S, std::string>>>
                  explicit string_identity_static( S && id )
-                     : _id( string_id_intern( std::forward<S>( id ) ) )
+                     : _index( string_id_intern( std::forward<S>( id ) ) )
 #ifdef CATA_STRING_ID_DEBUGGING
             , _string_id( str().c_str() )
 #endif
         {}
 
         inline const std::string &str() const {
-            return get_interned_string( _id );
+            return get_interned_string( _index );
         }
 
         inline bool is_empty() const {
-            return _id == empty_interned_string();
+            return _index == empty_interned_string();
         }
 
-        /** Returns unique int identifier for this string */
+        inline bool equals( const string_identity_static &rhs ) const {
+            return _index == rhs._index;
+        }
+        bool less( const string_identity_static &rhs ) const;
+        std::size_t hash() const;
+
+        // Adds a string that was just interned to the rank and hash tables.
+        static void register_interned( const std::string &s, int index );
+
+        template<typename S>
+        static int intern( S &&s );
+
+        /** Returns the index of this string, interning it if it is new */
         static int string_id_intern( std::string &&s );
         static int string_id_intern( std::string &s );
         static int string_id_intern( const std::string &s );
 
-        /** Returns string by its unique identifier */
-        static const std::string &get_interned_string( int id );
-        /** Returns unique int identifier for empty string (cached) */
+        /** Returns the string at this index */
+        static const std::string &get_interned_string( int index );
+        /** Returns the index of the empty string (cached) */
         static int empty_interned_string();
 
         template<typename T>
@@ -186,6 +199,18 @@ class string_identity_dynamic
 
         inline bool is_empty() const {
             return _id.empty();
+        }
+
+        inline bool equals( const string_identity_dynamic &rhs ) const {
+            return _id == rhs._id;
+        }
+
+        inline bool less( const string_identity_dynamic &rhs ) const {
+            return _id < rhs._id;
+        }
+
+        inline std::size_t hash() const {
+            return std::hash<std::string>()( _id );
         }
 
         template<typename T>
@@ -228,17 +253,16 @@ public:
     string_id() : _id() {} // NOLINT(clang-analyzer-optin.cplusplus.UninitializedObject)
     /**
      * Comparison, only useful when the id is used in std::map or std::set as key.
-     * Guarantees total order, but DOESN'T guarantee the same order after process restart!
-     * To have a predictable lexicographic order, use `LexCmp` (much slower!)
+     * The order is the byte order of the id strings, the same as `LexCmp`, but cheaper.
      */
     bool operator<( const This &rhs ) const {
-        return _id._id < rhs._id._id;
+        return _id.less( rhs._id );
     }
     /**
      * The usual comparator, compares the string id as usual.
      */
     bool operator==( const This &rhs ) const {
-        return _id._id == rhs._id._id;
+        return _id.equals( rhs._id );
     }
     /**
      * The usual comparator, compares the string id as usual.
@@ -368,8 +392,7 @@ template<typename T>
 // NOLINTNEXTLINE(cert-dcl58-cpp)
 struct std::hash<string_id<T>> {
     std::size_t operator()( const string_id<T> &v ) const noexcept {
-        using IdType = decltype( v._id._id );
-        return std::hash<IdType>()( v._id._id );
+        return v._id.hash();
     }
 };
 
