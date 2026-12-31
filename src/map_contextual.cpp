@@ -59,6 +59,7 @@
 #include "point.h"
 #include "ret_val.h"
 #include "rng.h"
+#include <iostream>
 #include "scent_map.h"
 #include "sounds.h"
 #include "submap.h"
@@ -1531,6 +1532,13 @@ void map::fill_funnels( const tripoint_bub_ms &p, const time_point &since )
         return;
     }
     map_stack items = i_at( p );
+    if( Random::tracing ) {
+        std::cout << "MAP|FUN|" << get_abs( p ).to_string() << "|" << tr.id.str();
+        for( const item &it : items ) {
+            std::cout << "|" << it.typeId().str();
+        }
+        std::cout << std::endl;
+    }
     units::volume maxvolume = 0_ml;
     auto biggest_container = items.end();
     for( auto candidate = items.begin(); candidate != items.end(); ++candidate ) {
@@ -1852,6 +1860,10 @@ void map::decay_cosmetic_fields( const tripoint_bub_ms &p,
             continue;
         }
 
+        if( Random::tracing ) {
+            std::cout << "MAP|DEC|" << get_abs( p ).to_string() << "|" << fd.get_field_type().id().str()
+                      << "|" << to_turns<int>( fd.get_field_age() ) << std::endl;
+        }
         const time_duration added_age = 2 * time_since_last_actualize / rng( 2, 4 );
         fd.mod_field_age( added_age );
         const int intensity_drop = fd.get_field_age() / hl;

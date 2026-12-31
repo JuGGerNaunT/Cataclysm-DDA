@@ -52,6 +52,7 @@
 #include "overmapbuffer.h"
 #include "pathfinding.h"
 #include "rng.h"
+#include <iostream>
 #include "submap.h"
 #include "trap.h"
 #include "vehicle.h"
@@ -1269,6 +1270,10 @@ void map::actualize( const tripoint_rel_sm &grid )
 
     const time_duration time_since_last_actualize = calendar::turn - tmpsub->last_touched;
     const bool do_funnels = grid.z() >= 0;
+    if( Random::tracing ) {
+        std::cout << "MAP|ACT|" << ( abs_sub + grid.xy() ).to_string() << "," << grid.z() << "|"
+                  << to_turn<int>( tmpsub->last_touched ) << "|" << to_turn<int>( calendar::turn ) << std::endl;
+    }
 
     // check spoiled stuff, and fill up funnels while we're at it
     process_items_in_vehicles( *tmpsub );
