@@ -319,6 +319,7 @@ static void test_moves_to_squares( const std::string &monster_type, const bool w
 
 static void monster_check()
 {
+    g->reset_light_level();
     const float diagonal_multiplier = ( get_option<bool>( "CIRCLEDIST" ) ? 1.41 : 1.0 );
     // Have a monster walk some distance in a direction and measure how long it takes.
     float vert_move = moves_to_destination( "mon_pig", tripoint_bub_ms::zero, {100, 0, 0} );

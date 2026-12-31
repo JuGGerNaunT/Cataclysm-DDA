@@ -680,9 +680,7 @@ struct islot_book {
          * Hidden means it does not show up in the description of the book.
          */
         bool hidden;
-        bool operator<( const recipe_with_description_t &rhs ) const {
-            return recipe < rhs.recipe;
-        }
+        bool operator<( const recipe_with_description_t &rhs ) const;
         bool is_hidden() const {
             return hidden;
         }

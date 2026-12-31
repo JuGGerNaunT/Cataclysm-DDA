@@ -1568,14 +1568,22 @@ void overmap::move_hordes()
     // TODO: throttle processing of monsters.
     // Specifically for throttling, only a process a subset of the eligible monster buckets per invocation.
     std::unordered_map<tripoint_abs_ms, horde_entity> migrating_hordes;
+    std::vector<tripoint_abs_ms> positions;
     for( horde_map::iterator mon = hordes.get_view( horde_map_flavors::active ).begin(),
-         mon_end = hordes.end(); mon != mon_end; ) {
+         mon_end = hordes.end(); mon != mon_end; ++mon ) {
+        positions.push_back( mon->first );
+    }
+    std::sort( positions.begin(), positions.end() );
+    for( const tripoint_abs_ms &position : positions ) {
+        horde_map::iterator mon = hordes.find( project_remain<coords::om>( position ).remainder_tripoint );
+        if( mon == hordes.end() ) {
+            continue;
+        }
         // This might have an issue where a monster prevented from acting possibly should
         // get another chance to act?
         // This is here so that when a entity moves from one bucket to another it doesn't
         // get a second set of moves.
         if( mon->second.last_processed == calendar::turn ) {
-            mon++;
             continue;
         }
         mon->second.last_processed = calendar::turn;
@@ -1584,7 +1592,6 @@ void overmap::move_hordes()
             mon->second.tracking_intensity--;
             mon->second.moves += mon->second.type_id->speed;
             if( mon->second.moves <= 0 ) {
-                mon++;
                 continue;
             }
             std::vector<tripoint_abs_ms> viable_candidates;
@@ -1600,7 +1607,6 @@ void overmap::move_hordes()
             if( viable_candidates.empty() ) {
                 // We're stuck.
                 // TODO: try to wander to get around obstacles, or smash.
-                mon++;
                 continue;
             }
             // TODO: nuanced move costs.
@@ -1621,21 +1627,17 @@ void overmap::move_hordes()
                 }
                 if( placed_monster == nullptr ) {
                     // If the tile is occupied it can't enter, just don't move for now.
-                    mon++;
                     continue;
                 }
                 // TODO: this should be bundled into a constructor.
                 if( mon->second.tracking_intensity > 0 ) {
                     placed_monster->wander_to( mon->second.destination, mon->second.tracking_intensity );
                 }
-                mon = hordes.erase( mon );
+                hordes.erase( mon );
                 continue;
             }
 
-            horde_map::iterator moving_mon = mon;
-            // Advance the loop iterator past the current node, which we will be removing.
-            mon++;
-            auto monster_node = hordes.extract( moving_mon );
+            auto monster_node = hordes.extract( mon );
             monster_node.key() = viable_candidates.front();
             migrating_hordes.insert( std::move( monster_node ) );
         }

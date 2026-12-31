@@ -37,6 +37,12 @@ void gun_modifier_data::deserialize( const JsonObject &jo )
     optional( jo, false, "flags", flags_ );
 }
 
+bool islot_book::recipe_with_description_t::operator<( const recipe_with_description_t &rhs )
+const
+{
+    return recipe->ident().str() < rhs.recipe->ident().str();
+}
+
 std::string islot_book::recipe_with_description_t::name() const
 {
     if( optional_name ) {

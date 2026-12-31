@@ -319,7 +319,7 @@ void overmap::place_lakes( const std::vector<const overmap *> &neighbor_overmaps
             // Before we place the lake terrain and get river points, generate a river to somewhere
             // in the lake from an existing river.
             if( !rivers.empty() ) {
-                const tripoint_om_omt random_lake_point( random_entry( lake_set ), 0 );
+                const tripoint_om_omt random_lake_point( random_entry( lake_points ), 0 );
                 point_om_omt river_connection = point_om_omt::invalid;
                 for( const tripoint_om_omt &find_river : closest_points_first( random_lake_point, OMAPX / 2 ) ) {
                     if( inbounds( find_river ) && ter( find_river )->is_river() ) {

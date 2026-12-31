@@ -359,11 +359,17 @@ TEST_CASE( "character_weight_should_increase_with_their_body_size_and_BMI",
         for_each_size_category( [&dummies]( creature_size size ) {
             if( size != creature_size::huge ) {
                 creature_size next_size = static_cast< creature_size >( static_cast< int >( size ) + 1 );
-                CHECK( dummies[size]->bodyweight() < dummies[next_size]->bodyweight() );
+                const units::mass weight = dummies[size]->bodyweight();
+                const units::mass next_weight = dummies[next_size]->bodyweight();
+                CHECK( weight < next_weight );
             }
             avatar_ptr &dummy = dummies[size];
-            CHECK( bodyweight_kg_at_bmi( *dummy, 3.0f ) < bodyweight_kg_at_bmi( *dummy, 5.0f ) );
-            CHECK( bodyweight_kg_at_bmi( *dummy, 5.0f ) < bodyweight_kg_at_bmi( *dummy, 15.0f ) );
+            const float weight_at_3 = bodyweight_kg_at_bmi( *dummy, 3.0f );
+            const float weight_at_5 = bodyweight_kg_at_bmi( *dummy, 5.0f );
+            CHECK( weight_at_3 < weight_at_5 );
+            const float lower_weight = bodyweight_kg_at_bmi( *dummy, 5.0f );
+            const float weight_at_15 = bodyweight_kg_at_bmi( *dummy, 15.0f );
+            CHECK( lower_weight < weight_at_15 );
         } );
     };
 
@@ -578,29 +584,56 @@ TEST_CASE( "basal_metabolic_rate_with_various_size_and_metabolism", "[biometrics
     std::map<creature_size, avatar_ptr> dummies = create_dummies_of_all_sizes( 175 );
     const std::vector<float> excercise_levels{ NO_EXERCISE, MODERATE_EXERCISE, EXTRA_EXERCISE };
     for( float level : excercise_levels ) {
-        CHECK( bmr_at_act_level( *dummies[creature_size::tiny], level ) <
-               bmr_at_act_level( *dummies[creature_size::small], level ) );
-        CHECK( bmr_at_act_level( *dummies[creature_size::small], level ) <
-               bmr_at_act_level( *dummies[creature_size::medium], level ) );
-        CHECK( bmr_at_act_level( *dummies[creature_size::medium], level ) <
-               bmr_at_act_level( *dummies[creature_size::large], level ) );
-        CHECK( bmr_at_act_level( *dummies[creature_size::large ], level ) <
-               bmr_at_act_level( *dummies[creature_size::huge], level ) );
+        {
+            const int lower = bmr_at_act_level( *dummies[creature_size::tiny], level );
+            const int higher = bmr_at_act_level( *dummies[creature_size::small], level );
+            CHECK( lower < higher );
+        }
+        {
+            const int lower = bmr_at_act_level( *dummies[creature_size::small], level );
+            const int higher = bmr_at_act_level( *dummies[creature_size::medium], level );
+            CHECK( lower < higher );
+        }
+        {
+            const int lower = bmr_at_act_level( *dummies[creature_size::medium], level );
+            const int higher = bmr_at_act_level( *dummies[creature_size::large], level );
+            CHECK( lower < higher );
+        }
+        {
+            const int lower = bmr_at_act_level( *dummies[creature_size::large ], level );
+            const int higher = bmr_at_act_level( *dummies[creature_size::huge], level );
+            CHECK( lower < higher );
+        }
     }
 
     // Character's BMR should increase with activity level for the same body size
     const std::vector<creature_size> sizes{ creature_size::tiny, creature_size::small, creature_size::medium, creature_size::large, creature_size::huge };
     for( creature_size size : sizes ) {
-        CHECK( bmr_at_act_level( *dummies[size], NO_EXERCISE ) <
-               bmr_at_act_level( *dummies[size], LIGHT_EXERCISE ) );
-        CHECK( bmr_at_act_level( *dummies[size], LIGHT_EXERCISE ) <
-               bmr_at_act_level( *dummies[size], MODERATE_EXERCISE ) );
-        CHECK( bmr_at_act_level( *dummies[size], MODERATE_EXERCISE ) <
-               bmr_at_act_level( *dummies[size], BRISK_EXERCISE ) );
-        CHECK( bmr_at_act_level( *dummies[size], BRISK_EXERCISE ) <
-               bmr_at_act_level( *dummies[size], ACTIVE_EXERCISE ) );
-        CHECK( bmr_at_act_level( *dummies[size], ACTIVE_EXERCISE ) <
-               bmr_at_act_level( *dummies[size], EXTRA_EXERCISE ) );
+        {
+            const int lower = bmr_at_act_level( *dummies[size], NO_EXERCISE );
+            const int higher = bmr_at_act_level( *dummies[size], LIGHT_EXERCISE );
+            CHECK( lower < higher );
+        }
+        {
+            const int lower = bmr_at_act_level( *dummies[size], LIGHT_EXERCISE );
+            const int higher = bmr_at_act_level( *dummies[size], MODERATE_EXERCISE );
+            CHECK( lower < higher );
+        }
+        {
+            const int lower = bmr_at_act_level( *dummies[size], MODERATE_EXERCISE );
+            const int higher = bmr_at_act_level( *dummies[size], BRISK_EXERCISE );
+            CHECK( lower < higher );
+        }
+        {
+            const int lower = bmr_at_act_level( *dummies[size], BRISK_EXERCISE );
+            const int higher = bmr_at_act_level( *dummies[size], ACTIVE_EXERCISE );
+            CHECK( lower < higher );
+        }
+        {
+            const int lower = bmr_at_act_level( *dummies[size], ACTIVE_EXERCISE );
+            const int higher = bmr_at_act_level( *dummies[size], EXTRA_EXERCISE );
+            CHECK( lower < higher );
+        }
     }
 }
 

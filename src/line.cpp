@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstdlib>
 #include <tuple>
 #include <utility>
@@ -18,9 +19,32 @@
 
 bool trigdist;
 
+// Tangent built from basic arithmetic only, because std::tan differs in the last bit
+// between math libraries, which would make the same seed give different results.
+static double portable_tan( const double radians )
+{
+    // half_pi_high + half_pi_low is pi / 2 with more precision than a double holds
+    constexpr double half_pi_high = 1.5707963267948966;
+    constexpr double half_pi_low = 6.123233995736766e-17;
+    const double quadrant = std::floor( radians / half_pi_high + 0.5 );
+    const double x = ( radians - quadrant * half_pi_high ) - quadrant * half_pi_low;
+    const double x2 = x * x;
+
+    // Taylor series of sine and cosine, exact enough for |x| <= pi / 4
+    double sine = 1.0;
+    double cosine = 1.0;
+    for( int n = 9; n > 0; --n ) {
+        sine = 1.0 - x2 * sine / ( 2 * n * ( 2 * n + 1 ) );
+        cosine = 1.0 - x2 * cosine / ( 2 * n * ( 2 * n - 1 ) );
+    }
+    sine *= x;
+
+    return std::fmod( quadrant, 2.0 ) == 0.0 ? sine / cosine : -cosine / sine;
+}
+
 double iso_tangent( double distance, const units::angle &vertex )
 {
-    return tan( vertex / 2 )  * distance * 2;
+    return portable_tan( units::to_radians( vertex / 2 ) ) * distance * 2;
 }
 
 void bresenham( const point_bub_ms &p1, const point_bub_ms &p2, int t,

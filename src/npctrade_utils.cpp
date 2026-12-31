@@ -7,6 +7,7 @@
 #include <map>
 #include <optional>
 #include <ostream>
+#include <set>
 #include <string>
 #include <unordered_set>
 #include <utility>
@@ -72,6 +73,7 @@ dest_t _get_shuffled_point_set( std::unordered_set<tripoint_abs_ms> const &set )
 {
     dest_t ret;
     std::copy( set.begin(), set.end(), std::back_inserter( ret ) );
+    std::sort( ret.begin(), ret.end() );
     rng_shuffle( ret.begin(), ret.end() );
     return ret;
 }
@@ -180,8 +182,9 @@ std::list<item> distribute_items_to_npc_zones( std::list<item> &items, npc &guy 
 
 void consume_items_in_zones( npc &guy, time_duration const &elapsed )
 {
-    std::unordered_set<tripoint_bub_ms> const src = zone_manager::get_manager().get_point_set_loot(
+    std::unordered_set<tripoint_bub_ms> const points = zone_manager::get_manager().get_point_set_loot(
                 guy.pos_abs(), PICKUP_RANGE, guy.get_fac_id() );
+    std::set<tripoint_bub_ms> const src( points.begin(), points.end() );
 
     consume_cache cache;
     map &here = get_map();

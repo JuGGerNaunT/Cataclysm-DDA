@@ -119,7 +119,8 @@ bool npc::try_fall_asleep_now()
     if( has_flag( json_flag_CANNOT_SLEEP ) ) {
         return false;
     }
-    if( sleep_readiness() + sleep_session.patience() + rng( -8, 8 ) <= 0 ) {
+    const int sleep_roll = rng( -8, 8 );
+    if( sleep_readiness() + sleep_session.patience() + sleep_roll <= 0 ) {
         return false;
     }
     fall_asleep();
