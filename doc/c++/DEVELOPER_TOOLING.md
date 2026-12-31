@@ -405,6 +405,7 @@ Enabled checks:
     cata-u8-path
     cata-unit-overflow
     cata-unsequenced-calls
+    cata-unsequenced-random
     cata-unused-statics
     cata-use-localized-sorting
     cata-use-mdarray

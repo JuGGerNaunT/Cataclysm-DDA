@@ -33,6 +33,7 @@
 #include "U8PathCheck.h"
 #include "UnitOverflowCheck.h"
 #include "UnsequencedCallsCheck.h"
+#include "UnsequencedRandomCheck.h"
 #include "UnusedStaticsCheck.h"
 #include "UseLocalizedSortingCheck.h"
 #include "UseMdarrayCheck.h"
@@ -102,6 +103,7 @@ class CataModule : public ClangTidyModule
             CheckFactories.registerCheck<U8PathCheck>( "cata-u8-path" );
             CheckFactories.registerCheck<UnitOverflowCheck>( "cata-unit-overflow" );
             CheckFactories.registerCheck<UnsequencedCallsCheck>( "cata-unsequenced-calls" );
+            CheckFactories.registerCheck<UnsequencedRandomCheck>( "cata-unsequenced-random" );
             CheckFactories.registerCheck<UnusedStaticsCheck>( "cata-unused-statics" );
             CheckFactories.registerCheck<UseLocalizedSortingCheck>( "cata-use-localized-sorting" );
             CheckFactories.registerCheck<UseMdarrayCheck>( "cata-use-mdarray" );
