@@ -8,11 +8,13 @@
 #include <cstdio>
 #include <cstdlib>
 #include <exception>
+#include <fstream>
 #include <functional>
 #include <iostream>
 #include <memory>
 #include <optional>
 #include <random>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -68,6 +70,7 @@ static bool dont_save{ false };
 static option_overrides_t option_overrides_for_test_suite;
 static std::string error_fmt = "human-readable";
 static int rng_seed_fuzz_iterations = 0;
+static std::string state_log_path;
 
 static std::chrono::system_clock::time_point start_time;
 static std::chrono::system_clock::time_point end_time;
@@ -223,12 +226,29 @@ unsigned int default_seed()
 struct CataListener : Catch::TestEventListenerBase {
     using TestEventListenerBase::TestEventListenerBase;
 
+    std::ofstream state_log;
+
+    // Writes one tab separated line describing the state after a test section, so that
+    // runs of two builds with the same seed can be compared.
+    void write_state( const Catch::SectionStats &stats ) {
+        state_log << Catch::getResultCapture().getCurrentTestName() << '\t' << stats.sectionInfo.name
+                  << '\t' << Random::history_hash() << '\t' << Random::history_count()
+                  << '\t' << stats.assertions.total() << '\t' << stats.assertions.failed
+                  << std::endl;
+    }
+
     void testRunStarting( Catch::TestRunInfo const & ) override {
         DebugLog( D_INFO, DC_ALL ) << "Running Catch2 session:" << std::endl;
         if( start_time == std::chrono::system_clock::time_point{} ) {
             start_time = std::chrono::system_clock::now();
         }
         end_time = start_time;
+        if( !state_log_path.empty() ) {
+            state_log.open( state_log_path, std::ios::binary );
+            if( !state_log ) {
+                throw std::runtime_error( "Cannot write state log " + state_log_path );
+            }
+        }
     }
 
     void testRunEnded( Catch::TestRunStats const & ) override {
@@ -256,6 +276,7 @@ struct CataListener : Catch::TestEventListenerBase {
                 DebugLog( D_INFO, DC_ALL ) << "Game data loaded" << std::endl;
             }
         }
+        Random::reset_history();
     }
 
     void sectionStarting( Catch::SectionInfo const &sectionInfo ) override {
@@ -274,6 +295,9 @@ struct CataListener : Catch::TestEventListenerBase {
 
     void sectionEnded( Catch::SectionStats const &sectionStats ) override {
         TestEventListenerBase::sectionEnded( sectionStats );
+        if( state_log.is_open() ) {
+            write_state( sectionStats );
+        }
         if( !sectionStats.assertions.allPassed() ||
             m_config->includeSuccessfulResults() ) {
             std::vector<std::pair<std::string, std::string>> messages =
@@ -398,6 +422,9 @@ int main( int argc, const char *argv[] )
                  | Opt( limit_debug_level, "number" )
                  ["--set-debug-level-mask"]
                  ( "[CataclysmDDA] Set debug level bitmask - see `enum DebugLevel` in src/debug.h for individual bits definition" )
+                 | Opt( state_log_path, "filename" )
+                 ["--state-log"]
+                 ( "[CataclysmDDA] Write the random state and assertion counts after every test section to a file" )
                  | Opt( rng_seed_fuzz_iterations, "N" )
                  ["--rng-seed-fuzz"]
                  // NOLINTNEXTLINE(cata-text-style)

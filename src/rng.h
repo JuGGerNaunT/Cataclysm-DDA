@@ -46,6 +46,12 @@ class Random
         static uint64_t seeded_uint64( unsigned int seed, uint64_t lo, uint64_t hi );
         // Returns uniform ints in [lo, hi] from a separate engine seeded with the given seed.
         static std::vector<int> sequence( size_t count, int lo, int hi, int seed );
+        // Starts a new running hash and count of the generated values.
+        static void reset_history();
+        // Hash of every value generated since the last reset.
+        static uint64_t history_hash();
+        // Number of values generated since the last reset.
+        static uint64_t history_count();
 
         template<typename RandomIt>
         static void shuffle( const RandomIt &first, const RandomIt &last ) {
@@ -73,8 +79,14 @@ class Random
         };
 
     private:
+        static constexpr uint64_t initial_history_hash = 14695981039346656037ULL;
         inline static bool portable_mode = false;
+        inline static uint64_t draw_hash = initial_history_hash;
+        inline static uint64_t draw_count = 0;
         static cata_default_random_engine &engine();
+        // Adds a generated value to the history and returns it.
+        template<typename T>
+        static T record( T value );
 };
 
 // All PRNG functions use an engine, see the C++11 <random> header
