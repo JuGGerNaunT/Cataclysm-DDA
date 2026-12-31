@@ -38,6 +38,7 @@ set(CataAnalyzerSrc
         U8PathCheck.cpp
         UnitOverflowCheck.cpp
         UnsequencedCallsCheck.cpp
+        UnsequencedRandomCheck.cpp
         UnusedStaticsCheck.cpp
         UseLocalizedSortingCheck.cpp
         UseMdarrayCheck.cpp
