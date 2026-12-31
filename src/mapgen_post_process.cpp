@@ -4,6 +4,7 @@
 #include <climits>
 #include <cstddef>
 #include <functional>
+#include <iostream>
 #include <list>
 #include <map>
 #include <string>
@@ -952,6 +953,25 @@ static bool resolve_pp_decision( const pp_sub_generator &sg, int days_since_cata
     }
 }
 
+static void print_state( map &md, const tripoint_abs_omt &p, const std::string &stage )
+{
+    std::string items;
+    for( int x = 0; x < SEEX * 2; x++ ) {
+        for( int y = 0; y < SEEY * 2; y++ ) {
+            for( const item &it : md.i_at( tripoint_bub_ms( x, y, p.z() ) ) ) {
+                items += std::to_string( x ) + "," + std::to_string( y ) + it.typeId().str() + "," +
+                         std::to_string( it.charges ) + "," + std::to_string( it.damage() ) + ";";
+            }
+        }
+    }
+    std::cout << "MAP|PPS|" << stage << "|" << Random::history_count() << "|city"
+              << overmap_buffer.is_in_city( p ) << "|I" << std::hash<std::string>()( items );
+    for( const wrapped_vehicle &wv : md.get_vehicles() ) {
+        std::cout << "|" << wv.v->type.str() << "@" << wv.pos.to_string() << "," << wv.v->part_count();
+    }
+    std::cout << std::endl;
+}
+
 void pp_generator::execute( map &md, const tripoint_abs_omt &p,
                             std::vector<pp_sub_decision> *decisions ) const
 {
@@ -965,8 +985,17 @@ void pp_generator::execute( map &md, const tripoint_abs_omt &p,
 
     const int days_since_cataclysm = to_days<int>( calendar::turn - calendar::start_of_cataclysm );
 
+    const bool was_tracing = Random::tracing;
+    const bool watched = p.x() == 3 && p.y() == 2 && p.z() == 0;
+    if( watched ) {
+        Random::tracing = true;
+    }
+
     std::map<sub_generator_type, uint8_t> type_counts;
     for( const pp_sub_generator &sg : sub_generators_ ) {
+        if( watched ) {
+            print_state( md, p, io::enum_to_string( sg.type ) );
+        }
         const uint8_t ordinal = type_counts[sg.type]++;
 
         // applied/skipped mapping is type-specific and lives in each case below.
@@ -1016,4 +1045,8 @@ void pp_generator::execute( map &md, const tripoint_abs_omt &p,
                 break;
         }
     }
+    if( watched ) {
+        print_state( md, p, "end" );
+    }
+    Random::tracing = was_tracing;
 }

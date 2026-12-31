@@ -76,7 +76,7 @@ jobs:
 
     - name: Compare what the two runs found on the map
       run: |
-        for i in 1 2 3 4 5 6 7 8; do grep -a -o 'MAP|.*' "run_$i.log" > "map_$i.txt" || true; done
+        for i in 1 2 3 4 5 6 7 8; do grep -a -o 'MAP|.*\|RNG|.*' "run_$i.log" > "map_$i.txt" || true; done
         md5sum map_*.txt
         for i in 2 3 4 5 6 7 8; do
           if ! cmp -s map_1.txt "map_$i.txt"; then
