@@ -286,7 +286,9 @@ bool computer_session::hack_attempt( Character &you, int Security ) const
     }
 
     ///\EFFECT_COMPUTER increases chance of successful hack attempt, vs Security level
-    bool successful_attempt = dice( player_roll, 6 ) >= dice( Security, 6 );
+    const int computer_roll = dice( player_roll, 6 );
+    const int security_roll = dice( Security, 6 );
+    bool successful_attempt = computer_roll >= security_roll;
     you.practice( skill_computer, successful_attempt ? ( 15 + Security * 3 ) : 7 );
     return successful_attempt;
 }
@@ -1632,11 +1634,15 @@ void computer_session::failure_amigara()
     get_timed_events().add( timed_event_type::AMIGARA, calendar::turn + 30_seconds );
     get_player_character().add_effect( effect_amigara, 2_minutes );
     map &here = get_map();
+    const int first_x = rng( 0, MAPSIZE_X );
+    const int first_y = rng( 0, MAPSIZE_Y );
     explosion_handler::explosion( &get_player_character(),
-                                  tripoint_bub_ms( rng( 0, MAPSIZE_X ), rng( 0, MAPSIZE_Y ), here.get_abs_sub().z() ), 10, 0.7, false,
+                                  tripoint_bub_ms( first_x, first_y, here.get_abs_sub().z() ), 10, 0.7, false,
                                   10 );
+    const int second_x = rng( 0, MAPSIZE_X );
+    const int second_y = rng( 0, MAPSIZE_Y );
     explosion_handler::explosion( &get_player_character(),
-                                  tripoint_bub_ms( rng( 0, MAPSIZE_X ), rng( 0, MAPSIZE_Y ), here.get_abs_sub().z() ), 10, 0.7, false,
+                                  tripoint_bub_ms( second_x, second_y, here.get_abs_sub().z() ), 10, 0.7, false,
                                   10 );
     comp.remove_option( COMPACT_AMIGARA_START );
 }

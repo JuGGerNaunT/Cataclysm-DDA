@@ -2508,7 +2508,9 @@ class jmapgen_loot : public jmapgen_piece
                 spawn.reserve( 20 );
                 isd->create( spawn, calendar::start_of_cataclysm,
                              spawn_flags::use_spawn_rate );
-                dat.m.spawn_items( tripoint_bub_ms( rng( x.val, x.valmax ), rng( y.val, y.valmax ),
+                const int spawn_x = rng( x.val, x.valmax );
+                const int spawn_y = rng( y.val, y.valmax );
+                dat.m.spawn_items( tripoint_bub_ms( spawn_x, spawn_y,
                                                     dat.zlevel() + z.get() ), spawn );
             }
         }

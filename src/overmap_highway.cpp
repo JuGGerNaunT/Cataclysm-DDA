@@ -831,8 +831,10 @@ std::vector<Highway_path> overmap::place_highways(
         case 4: {
             // first, check pairs of corners -- we can't draw a pair of bends to a center intersection if there's no room!
             const int center_variance = 10;
-            tripoint_om_omt four_point( OMAPX / 2 + rng( -center_variance, center_variance ),
-                                        OMAPY / 2 + rng( -center_variance, center_variance ), 0 );
+            const int variance_x = rng( -center_variance, center_variance );
+            const int variance_y = rng( -center_variance, center_variance );
+            tripoint_om_omt four_point( OMAPX / 2 + variance_x,
+                                        OMAPY / 2 + variance_y, 0 );
             const double corner_threshold = OMAPX / 3.0;
             std::bitset<HIGHWAY_MAX_CONNECTIONS> corners_close; //starting at NE
             for( int i = 0; i < HIGHWAY_MAX_CONNECTIONS; i++ ) {

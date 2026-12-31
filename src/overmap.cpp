@@ -549,8 +549,10 @@ point_om_omt overmap::get_fallback_road_connection_point() const
     if( fallback_road_connection_point ) {
         return *fallback_road_connection_point;
     } else {
-        return point_om_omt( rng( OMAPX / 4, ( 3 * OMAPX ) / 4 ),
-                             rng( OMAPY / 4, ( 3 * OMAPY ) / 4 ) );
+        const int rand_x = rng( OMAPX / 4, ( 3 * OMAPX ) / 4 );
+        const int rand_y = rng( OMAPY / 4, ( 3 * OMAPY ) / 4 );
+        return point_om_omt( rand_x,
+                             rand_y );
     }
 }
 
@@ -1467,13 +1469,17 @@ void mongroup::wander( const overmap &om )
         point_abs_sm target_abs =
             project_to<coords::sm>( project_combine( om.pos(), target_city->pos ) );
         int range = target_city->size * 2;
-        point_rel_sm delta( rng( -range, range ), rng( -range, range ) );
+        const int delta_x = rng( -range, range );
+        const int delta_y = rng( -range, range );
+        point_rel_sm delta( delta_x, delta_y );
         target = target_abs + delta;
         interest = 100;
     } else {
 
         // No city to target, wander aimlessly.
-        target = abs_pos.xy() + point_rel_sm( rng( -10, 10 ), rng( -10, 10 ) );
+        const int wander_x = rng( -10, 10 );
+        const int wander_y = rng( -10, 10 );
+        target = abs_pos.xy() + point_rel_sm( wander_x, wander_y );
         interest = 30;
     }
 }
@@ -2209,8 +2215,10 @@ void overmap::place_roads( const std::vector<const overmap *> &neighbor_overmaps
     }
     if( cities.empty() ) {
         // If there's no cities in the overmap chose a random central point that special's road connections should path to
-        fallback_road_connection_point = point_om_omt( rng( OMAPX / 4, ( 3 * OMAPX ) / 4 ),
-                                         rng( OMAPY / 4, ( 3 * OMAPY ) / 4 ) );
+        const int rand_x = rng( OMAPX / 4, ( 3 * OMAPX ) / 4 );
+        const int rand_y = rng( OMAPY / 4, ( 3 * OMAPY ) / 4 );
+        fallback_road_connection_point = point_om_omt( rand_x,
+                                         rand_y );
         road_points.emplace_back( *fallback_road_connection_point );
     } else {
         for( const city &elem : cities ) {
@@ -2451,10 +2459,13 @@ void overmap::place_ravines()
     const int ravine_depth = settings_ravine.ravine_depth;
 
     for( int n = 0; n < settings_ravine.num_ravines; n++ ) {
-        const point_rel_omt offset( rng( -ravine_range,
-                                         ravine_range ),
-                                    rng( -ravine_range, ravine_range ) );
-        const point_om_omt origin( rng( 0, OMAPX ), rng( 0, OMAPY ) );
+        const int offset_x = rng( -ravine_range, ravine_range );
+        const int offset_y = rng( -ravine_range, ravine_range );
+        const point_rel_omt offset( offset_x,
+                                    offset_y );
+        const int origin_x = rng( 0, OMAPX );
+        const int origin_y = rng( 0, OMAPY );
+        const point_om_omt origin( origin_x, origin_y );
         const point_om_omt destination = origin + offset;
         if( !inbounds( destination, ravine_width * 3 ) ) {
             continue;
@@ -3153,8 +3164,10 @@ bool overmap::place_special_attempt(
 {
     const point_om_omt p2( sector );
 
-    const tripoint_om_omt p( rng( p2.x(), p2.x() + sector_width - 1 ),
-                             rng( p2.y(), p2.y() + sector_width - 1 ), 0 );
+    const int rand_x = rng( p2.x(), p2.x() + sector_width - 1 );
+    const int rand_y = rng( p2.y(), p2.y() + sector_width - 1 );
+    const tripoint_om_omt p( rand_x,
+                             rand_y, 0 );
     const city &nearest_city = get_nearest_city( p );
 
     rng_shuffle( enabled_specials.begin(), enabled_specials.end() );

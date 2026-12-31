@@ -1843,9 +1843,11 @@ void Character::perform_technique( const ma_technique &technique, Creature &t,
 
     if( technique.knockback_dist && !( t.has_flag( mon_flag_IMMOBILE ) ||
                                        t.has_flag( json_flag_CANNOT_MOVE ) ) ) {
+        const int kb_x = rng( -technique.knockback_spread, technique.knockback_spread );
+        const int kb_y = rng( -technique.knockback_spread, technique.knockback_spread );
         const tripoint_bub_ms prev_pos = t_pos; // track target startpoint for knockback_follow
-        const point_rel_ms kb_offset( rng( -technique.knockback_spread, technique.knockback_spread ),
-                                      rng( -technique.knockback_spread, technique.knockback_spread ) );
+        const point_rel_ms kb_offset( kb_x,
+                                      kb_y );
         tripoint_bub_ms kb_point( pos.x() + kb_offset.x(), pos.y() + kb_offset.y(), pos.z() );
         for( int dist = rng( 1, technique.knockback_dist ); dist > 0; dist-- ) {
             t.knock_back_from( kb_point );
@@ -2876,7 +2878,9 @@ void avatar::disarm( npc &target )
         } else if( my_roll >= their_roll / 2 ) {
             add_msg( _( "You grab at %s and pull with all your force, but it drops nearby!" ),
                      it->tname() );
-            const tripoint_bub_ms tp = target.pos_bub() + tripoint( rng( -1, 1 ), rng( -1, 1 ), 0 );
+            const int dx = rng( -1, 1 );
+            const int dy = rng( -1, 1 );
+            const tripoint_bub_ms tp = target.pos_bub() + tripoint( dx, dy, 0 );
             here.add_item_or_charges( tp, target.i_rem( &*it ) );
             mod_moves( -100 );
         } else {
@@ -2891,7 +2895,9 @@ void avatar::disarm( npc &target )
         if( my_roll >= their_roll ) {
             add_msg( _( "You smash %s with all your might forcing their %s to drop down nearby!" ),
                      target.get_name(), it->tname() );
-            const tripoint_bub_ms tp = target.pos_bub() + tripoint( rng( -1, 1 ), rng( -1, 1 ), 0 );
+            const int dx = rng( -1, 1 );
+            const int dy = rng( -1, 1 );
+            const tripoint_bub_ms tp = target.pos_bub() + tripoint( dx, dy, 0 );
             here.add_item_or_charges( tp, target.i_rem( &*it ) );
         } else {
             add_msg( _( "You smash %s with all your might but %s remains in their hands!" ),

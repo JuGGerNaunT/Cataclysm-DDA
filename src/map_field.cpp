@@ -412,7 +412,9 @@ void map::create_hot_air( const tripoint_bub_ms &p, int intensity )
     }
 
     for( int counter = 0; counter < 5; counter++ ) {
-        tripoint_bub_ms dst( p + point( rng( -1, 1 ), rng( -1, 1 ) ) );
+        const int dx = rng( -1, 1 );
+        const int dy = rng( -1, 1 );
+        tripoint_bub_ms dst( p + point( dx, dy ) );
         add_field( dst, hot_air, 1 );
     }
 }
@@ -921,7 +923,9 @@ void field_processor_fd_incendiary( const tripoint_bub_ms &p, field_entry &cur,
                                     field_proc_data &pd )
 {
     // Needed for variable scope
-    tripoint_bub_ms dst( p + point( rng( -1, 1 ), rng( -1, 1 ) ) );
+    const int dx = rng( -1, 1 );
+    const int dy = rng( -1, 1 );
+    tripoint_bub_ms dst( p + point( dx, dy ) );
 
     if( pd.here.has_flag( ter_furn_flag::TFLAG_FLAMMABLE, dst ) ||
         pd.here.has_flag( ter_furn_flag::TFLAG_FLAMMABLE_ASH, dst ) ||

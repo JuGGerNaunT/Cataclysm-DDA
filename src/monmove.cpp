@@ -783,7 +783,9 @@ void monster::plan( bool check_moving_vehicles )
                 if( rating < 5 ) { // Too crowded here
                     wander_pos = pos_abs();
                     while( wander_pos == pos_abs() ) {
-                        wander_pos += point( rng( -3, 3 ), rng( -3, 3 ) );
+                        const int dx = rng( -3, 3 );
+                        const int dy = rng( -3, 3 );
+                        wander_pos += point( dx, dy );
                     }
                     wandf = 2;
                     mon_plan.target = nullptr;
@@ -2530,7 +2532,9 @@ bool monster::push_to( const tripoint_bub_ms &p, const int boost,
     add_effect( effect_pushed, 1_turns );
 
     for( size_t i = 0; i < 6; i++ ) {
-        const point_rel_ms d( rng( -1, 1 ), rng( -1, 1 ) );
+        const int dx = rng( -1, 1 );
+        const int dy = rng( -1, 1 );
+        const point_rel_ms d( dx, dy );
         if( d.x() == 0 && d.y() == 0 ) {
             continue;
         }

@@ -8,7 +8,6 @@
 #include "AlmostNeverAutoCheck.h"
 #include "AssertCheck.h"
 #include "AvoidAlternativeTokensCheck.h"
-#include "CombineLocalsIntoPointCheck.h"
 #include "DeterminismCheck.h"
 #include "HeaderGuardCheck.h"
 #include "JsonTranslationInputCheck.h"
@@ -71,8 +70,6 @@ class CataModule : public ClangTidyModule
             CheckFactories.registerCheck<AssertCheck>( "cata-assert" );
             CheckFactories.registerCheck<AvoidAlternativeTokensCheck>(
                 "cata-avoid-alternative-tokens" );
-            CheckFactories.registerCheck<CombineLocalsIntoPointCheck>(
-                "cata-combine-locals-into-point" );
             CheckFactories.registerCheck<DeterminismCheck>( "cata-determinism" );
             CheckFactories.registerCheck<CataHeaderGuardCheck>( "cata-header-guard" );
             CheckFactories.registerCheck<JsonTranslationInputCheck>( "cata-json-translation-input" );

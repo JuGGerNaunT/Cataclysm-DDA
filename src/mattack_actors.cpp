@@ -270,9 +270,11 @@ bool leap_actor::call( monster &z ) const
 
     for( const mon_effect_data &eff : self_effects ) {
         if( x_in_y( eff.chance, 100 ) ) {
-            z.add_effect( eff.id, time_duration::from_turns( rng( eff.duration.first, eff.duration.second ) ),
+            const int effect_duration = rng( eff.duration.first, eff.duration.second );
+            const int effect_intensity = rng( eff.intensity.first, eff.intensity.second );
+            z.add_effect( eff.id, time_duration::from_turns( effect_duration ),
                           eff.permanent,
-                          rng( eff.intensity.first, eff.intensity.second ) );
+                          effect_intensity );
         }
     }
 
@@ -873,9 +875,11 @@ bool melee_actor::call( monster &z ) const
     // Add always-applied self effects
     for( const mon_effect_data &eff : self_effects_always ) {
         if( x_in_y( eff.chance, 100 ) ) {
-            z.add_effect( eff.id, time_duration::from_turns( rng( eff.duration.first, eff.duration.second ) ),
+            const int effect_duration = rng( eff.duration.first, eff.duration.second );
+            const int effect_intensity = rng( eff.intensity.first, eff.intensity.second );
+            z.add_effect( eff.id, time_duration::from_turns( effect_duration ),
                           eff.permanent,
-                          rng( eff.intensity.first, eff.intensity.second ) );
+                          effect_intensity );
             target->add_msg_if_player( m_mixed, eff.message, mon_name );
         }
     }
@@ -1063,9 +1067,11 @@ bool melee_actor::call( monster &z ) const
     // Apply onhit self effects
     for( const mon_effect_data &eff : self_effects_onhit ) {
         if( x_in_y( eff.chance, 100 ) ) {
-            z.add_effect( eff.id, time_duration::from_turns( rng( eff.duration.first, eff.duration.second ) ),
+            const int effect_duration = rng( eff.duration.first, eff.duration.second );
+            const int effect_intensity = rng( eff.intensity.first, eff.intensity.second );
+            z.add_effect( eff.id, time_duration::from_turns( effect_duration ),
                           eff.permanent,
-                          rng( eff.intensity.first, eff.intensity.second ) );
+                          effect_intensity );
             target->add_msg_if_player( msg_type, eff.message, mon_name );
         }
     }
@@ -1087,9 +1093,10 @@ bool melee_actor::call( monster &z ) const
                     for( bodypart_id &bp_id : bodyparts_hit ) {
                         const bodypart_id affected_bp = eff.affect_hit_bp ? bp_id : eff.bp.id();
                         if( !( effects_require_organic && affected_bp->has_flag( json_flag_BIONIC_LIMB ) ) ) {
-                            target->add_effect( eff.id, time_duration::from_turns( rng( eff.duration.first,
-                                                eff.duration.second ) ), affected_bp, eff.permanent, rng( eff.intensity.first,
-                                                        eff.intensity.second ) );
+                            const int effect_duration = rng( eff.duration.first, eff.duration.second );
+                            const int effect_intensity = rng( eff.intensity.first, eff.intensity.second );
+                            target->add_effect( eff.id, time_duration::from_turns( effect_duration ), affected_bp,
+                                                eff.permanent, effect_intensity );
                         }
                     }
                 }
@@ -1173,9 +1180,10 @@ void melee_actor::on_damage( monster &z, Creature &target, dealt_damage_instance
         if( x_in_y( eff.chance, 100 ) ) {
             const bodypart_id affected_bp = eff.affect_hit_bp ? bp : eff.bp.id();
             if( !( effects_require_organic && affected_bp->has_flag( json_flag_BIONIC_LIMB ) ) ) {
-                target.add_effect( eff.id, time_duration::from_turns( rng( eff.duration.first,
-                                   eff.duration.second ) ), affected_bp, eff.permanent, rng( eff.intensity.first,
-                                           eff.intensity.second ) );
+                const int effect_duration = rng( eff.duration.first, eff.duration.second );
+                const int effect_intensity = rng( eff.intensity.first, eff.intensity.second );
+                target.add_effect( eff.id, time_duration::from_turns( effect_duration ), affected_bp, eff.permanent,
+                                   effect_intensity );
             }
         }
     }
@@ -1183,9 +1191,11 @@ void melee_actor::on_damage( monster &z, Creature &target, dealt_damage_instance
     // Apply ondmg self effects
     for( const mon_effect_data &eff : self_effects_ondmg ) {
         if( x_in_y( eff.chance, 100 ) ) {
-            z.add_effect( eff.id, time_duration::from_turns( rng( eff.duration.first, eff.duration.second ) ),
+            const int effect_duration = rng( eff.duration.first, eff.duration.second );
+            const int effect_intensity = rng( eff.intensity.first, eff.intensity.second );
+            z.add_effect( eff.id, time_duration::from_turns( effect_duration ),
                           eff.permanent,
-                          rng( eff.intensity.first, eff.intensity.second ) );
+                          effect_intensity );
             target.add_msg_if_player( m_mixed, eff.message, mon_name );
         }
     }
@@ -1569,3 +1579,4 @@ std::unique_ptr<mattack_actor> polymorph_special::clone() const
 {
     return std::make_unique<polymorph_special>( *this );
 }
+

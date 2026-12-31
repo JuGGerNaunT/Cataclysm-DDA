@@ -140,7 +140,9 @@ static tripoint_omt_ms find_potential_computer_point( const tinymap &compmap )
         used = &last_resort;
     }
     // if there's no possible location, then we have to overwrite an existing console...
-    const tripoint_omt_ms fallback( rng( rng_x_min, rng_x_max ), rng( rng_y_min, rng_y_max ),
+    const int fallback_x = rng( rng_x_min, rng_x_max );
+    const int fallback_y = rng( rng_y_min, rng_y_max );
+    const tripoint_omt_ms fallback( fallback_x, fallback_y,
                                     compmap.get_abs_sub().z() );
     return random_entry( *used, fallback );
 }

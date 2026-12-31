@@ -3472,7 +3472,10 @@ void lockpick_activity_actor::finish( player_activity &act, Character &who )
 
     // Lock_roll should be replaced with a flat value defined by the door, soon.
     // In the meantime, let's roll 3d5-3, giving us a range of 0-12.
-    int lock_roll = rng( 0, 4 ) + rng( 0, 4 ) + rng( 0, 4 );
+    const int first_die = rng( 0, 4 );
+    const int second_die = rng( 0, 4 );
+    const int third_die = rng( 0, 4 );
+    int lock_roll = first_die + second_die + third_die;
 
     add_msg_debug( debugmode::DF_ACT_LOCKPICK, "Rolled %i. Mean_roll %g. Difficulty %i.",
                    pick_roll, mean_roll, lock_roll );
@@ -13957,8 +13960,12 @@ bool pulp_activity_actor::punch_corpse_once( item &corpse, Character &you,
     if( one_in( 15000 / pd.pulp_power ) ) {
         // Splatter some blood around
         // Splatter a bit more randomly, so that it looks cooler
-        const int radius = pd.mess_radius + x_in_y( pd.pulp_power, 500 ) + x_in_y( pd.pulp_power, 1000 );
-        const tripoint_bub_ms dest( pos + point( rng( -radius, radius ), rng( -radius, radius ) ) );
+        const bool wider_mess = x_in_y( pd.pulp_power, 500 );
+        const bool widest_mess = x_in_y( pd.pulp_power, 1000 );
+        const int radius = pd.mess_radius + wider_mess + widest_mess;
+        const int splatter_x = rng( -radius, radius );
+        const int splatter_y = rng( -radius, radius );
+        const tripoint_bub_ms dest( pos + point( splatter_x, splatter_y ) );
         const field_type_id type_blood = ( pd.mess_radius > 1 && x_in_y( pd.pulp_power, 10000 ) ) ?
                                          corpse.get_mtype()->gibType() :
                                          corpse.get_mtype()->bloodType();

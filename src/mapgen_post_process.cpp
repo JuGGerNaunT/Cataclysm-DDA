@@ -519,9 +519,11 @@ static void execute_move_items( map &md,
             }
 
             if( x_in_y( sg.chance, 100 ) ) {
+                const int dx = rng( -sg.max_intensity, sg.max_intensity );
+                const int dy = rng( -sg.max_intensity, sg.max_intensity );
                 tripoint_bub_ms destination_tile(
-                    current_tile.x() + rng( -sg.max_intensity, sg.max_intensity ),
-                    current_tile.y() + rng( -sg.max_intensity, sg.max_intensity ),
+                    current_tile.x() + dx,
+                    current_tile.y() + dy,
                     current_tile.z() );
                 const bool outbounds_X = destination_tile.x() < 0 || destination_tile.x() >= SEEX * 2;
                 const bool outbounds_Y = destination_tile.y() < 0 || destination_tile.y() >= SEEY * 2;

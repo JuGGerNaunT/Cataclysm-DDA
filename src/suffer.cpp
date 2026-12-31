@@ -1190,7 +1190,9 @@ void suffer::from_radiation( Character &you )
         if( rad_mut_proc && !kept_in ) {
             // Irradiate a random nearby point
             // If you can't, irradiate the player instead
-            tripoint_bub_ms rad_point = you.pos_bub() + point( rng( -3, 3 ), rng( -3, 3 ) );
+            const int dx = rng( -3, 3 );
+            const int dy = rng( -3, 3 );
+            tripoint_bub_ms rad_point = you.pos_bub() + point( dx, dy );
             // TODO: Radioactive vehicles?
             if( here.get_radiation( rad_point ) < rad_mut ) {
                 here.adjust_radiation( rad_point, 1 );

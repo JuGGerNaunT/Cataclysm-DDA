@@ -356,7 +356,9 @@ input_context game::get_player_input( std::string &action )
                 wPrint.vdrops.clear();
 
                 for( int i = 0; i < dropCount; i++ ) {
-                    const point iRand( rng( iStart.x, iEnd.x - 1 ), rng( iStart.y, iEnd.y - 1 ) );
+                    const int rand_x = rng( iStart.x, iEnd.x - 1 );
+                    const int rand_y = rng( iStart.y, iEnd.y - 1 );
+                    const point iRand( rand_x, rand_y );
                     const point map( iRand + offset );
 
                     const tripoint_bub_ms mapp( map.x, map.y, pos.z() );
@@ -1045,7 +1047,9 @@ avatar::smash_result avatar::smash( tripoint_bub_ms &smashp )
             burn_energy_arms( mod_sta );
 
             if( static_cast<int>( get_skill_level( skill_melee ) ) == 0 ) {
-                practice( skill_melee, rng( 0, 1 ) * rng( 0, 1 ) );
+                const int first_roll = rng( 0, 1 );
+                const int second_roll = rng( 0, 1 );
+                practice( skill_melee, first_roll * second_roll );
             }
             if( weapon ) {
                 const int glass_portion = weapon->made_of( material_glass );

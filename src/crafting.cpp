@@ -5627,7 +5627,9 @@ void Character::complete_disassemble( item_location &target, const recipe &dis )
             // Use item type to index recover/destroy tallies
             const itype_id it_type_id = newit.typeId();
             // Chance of failure based on character skill and recipe difficulty
-            const bool comp_success = dice( skill_dice, skill_sides ) > dice( diff_dice, diff_sides );
+            const int skill_roll = dice( skill_dice, skill_sides );
+            const int difficulty_roll = dice( diff_dice, diff_sides );
+            const bool comp_success = skill_roll > difficulty_roll;
             // If original item was damaged, there is another chance for recovery to fail
             const bool dmg_success = component_success_chance > rng_float( 0, 1 );
 

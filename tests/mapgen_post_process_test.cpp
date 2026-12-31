@@ -1140,7 +1140,9 @@ TEST_CASE( "post_process_multi_z_special_shares_decisions", "[mapgen][post_proce
 
     std::vector<tripoint_om_omt> placed;
     for( int trial = 0; trial < 2000 && placed.empty(); trial++ ) {
-        tripoint_om_omt try_pos( rng( 1, OMAPX - 2 ), rng( 1, OMAPY - 2 ), 0 );
+        const int try_x = rng( 1, OMAPX - 2 );
+        const int try_y = rng( 1, OMAPY - 2 );
+        tripoint_om_omt try_pos( try_x, try_y, 0 );
         const om_direction::type dir = om_direction::type::north;
         if( om->can_place_special( special, try_pos, dir, false ) ) {
             placed = om->place_special( special, try_pos, dir, cit, false, false );

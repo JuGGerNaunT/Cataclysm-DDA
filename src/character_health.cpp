@@ -362,15 +362,19 @@ void Character::expose_to_disease( const diseasetype_id &dis_type )
     const std::set<bodypart_str_id> &bps = dis_type->affected_bodyparts;
     if( !bps.empty() ) {
         for( const bodypart_str_id &bp : bps ) {
-            add_effect( dis_type->symptoms, rng( dis_type->min_duration, dis_type->max_duration ), bp.id(),
+            const time_duration symptom_duration = rng( dis_type->min_duration, dis_type->max_duration );
+            const int symptom_intensity = rng( dis_type->min_intensity, dis_type->max_intensity );
+            add_effect( dis_type->symptoms, symptom_duration, bp.id(),
                         false,
-                        rng( dis_type->min_intensity, dis_type->max_intensity ) );
+                        symptom_intensity );
         }
     } else {
-        add_effect( dis_type->symptoms, rng( dis_type->min_duration, dis_type->max_duration ),
+        const time_duration symptom_duration = rng( dis_type->min_duration, dis_type->max_duration );
+        const int symptom_intensity = rng( dis_type->min_intensity, dis_type->max_intensity );
+        add_effect( dis_type->symptoms, symptom_duration,
                     bodypart_str_id::NULL_ID(),
                     false,
-                    rng( dis_type->min_intensity, dis_type->max_intensity ) );
+                    symptom_intensity );
     }
 }
 

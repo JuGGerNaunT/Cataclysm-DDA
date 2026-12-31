@@ -1515,8 +1515,10 @@ void mapgen_lake_shore( mapgendata &dat )
     // jittered by a random amount in proportion to the length of the line segment.
     const auto jittered_midpoint = [&]( const point_bub_ms & from, const point_bub_ms & to ) {
         const int jitter = rl_dist( from, to ) / 4;
-        const point_bub_ms midpoint( ( from.x() + to.x() ) / 2 + rng( -jitter, jitter ),
-                                     ( from.y() + to.y() ) / 2 + rng( -jitter, jitter ) );
+        const int jitter_x = rng( -jitter, jitter );
+        const int jitter_y = rng( -jitter, jitter );
+        const point_bub_ms midpoint( ( from.x() + to.x() ) / 2 + jitter_x,
+                                     ( from.y() + to.y() ) / 2 + jitter_y );
         return midpoint;
     };
 
@@ -1975,8 +1977,10 @@ void mapgen_ocean_shore( mapgendata &dat )
     // jittered by a random amount in proportion to the length of the line segment.
     const auto jittered_midpoint = [&]( const point_bub_ms & from, const point_bub_ms & to ) {
         const int jitter = rl_dist( from, to ) / 5;
-        const point_bub_ms midpoint( ( from.x() + to.x() ) / 2 + rng( -jitter, jitter ),
-                                     ( from.y() + to.y() ) / 2 + rng( -jitter, jitter ) );
+        const int jitter_x = rng( -jitter, jitter );
+        const int jitter_y = rng( -jitter, jitter );
+        const point_bub_ms midpoint( ( from.x() + to.x() ) / 2 + jitter_x,
+                                     ( from.y() + to.y() ) / 2 + jitter_y );
         return midpoint;
     };
 

@@ -381,7 +381,6 @@ Enabled checks:
     cata-almost-never-auto
     cata-assert
     cata-avoid-alternative-tokens
-    cata-combine-locals-into-point
     cata-determinism
     cata-header-guard
     cata-json-translation-input

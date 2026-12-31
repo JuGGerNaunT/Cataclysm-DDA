@@ -361,10 +361,12 @@ static void line_to_comparison( const int iterations )
     REQUIRE( trig_dist( point::zero, point::east ) == 1 );
 
     for( int i = 0; i < RANDOM_TEST_NUM; ++i ) {
-        const point p1( rng( -COORDINATE_RANGE, COORDINATE_RANGE ), rng( -COORDINATE_RANGE,
-                        COORDINATE_RANGE ) );
-        const point p2( rng( -COORDINATE_RANGE, COORDINATE_RANGE ), rng( -COORDINATE_RANGE,
-                        COORDINATE_RANGE ) );
+        const int p1_x = rng( -COORDINATE_RANGE, COORDINATE_RANGE );
+        const int p1_y = rng( -COORDINATE_RANGE, COORDINATE_RANGE );
+        const point p1( p1_x, p1_y );
+        const int p2_x = rng( -COORDINATE_RANGE, COORDINATE_RANGE );
+        const int p2_y = rng( -COORDINATE_RANGE, COORDINATE_RANGE );
+        const point p2( p2_x, p2_y );
         int t1 = 0;
         int t2 = 0;
         REQUIRE( line_to( p1, p2, t1 ) == canonical_line_to( p1,
@@ -373,10 +375,12 @@ static void line_to_comparison( const int iterations )
     }
 
     {
-        const point p12( rng( -COORDINATE_RANGE, COORDINATE_RANGE ), rng( -COORDINATE_RANGE,
-                         COORDINATE_RANGE ) );
-        const point p22( rng( -COORDINATE_RANGE, COORDINATE_RANGE ), rng( -COORDINATE_RANGE,
-                         COORDINATE_RANGE ) );
+        const int p12_x = rng( -COORDINATE_RANGE, COORDINATE_RANGE );
+        const int p12_y = rng( -COORDINATE_RANGE, COORDINATE_RANGE );
+        const point p12( p12_x, p12_y );
+        const int p22_x = rng( -COORDINATE_RANGE, COORDINATE_RANGE );
+        const int p22_y = rng( -COORDINATE_RANGE, COORDINATE_RANGE );
+        const point p22( p22_x, p22_y );
         const int t1 = 0;
         const int t2 = 0;
         int count1 = 0;

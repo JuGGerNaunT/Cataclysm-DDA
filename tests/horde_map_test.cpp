@@ -10,7 +10,9 @@ static const mtype_id mon_zombie( "mon_zombie" );
 
 static tripoint_om_ms random_location()
 {
-    return tripoint_om_ms( rng( 0, 180 ), rng( 0, 180 ), 0 );
+    const int x = rng( 0, 180 );
+    const int y = rng( 0, 180 );
+    return tripoint_om_ms( x, y, 0 );
 }
 
 static tripoint_abs_ms random_abs_location( horde_map &test_horde )

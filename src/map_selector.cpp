@@ -57,9 +57,11 @@ std::optional<tripoint_bub_ms> random_point( const tripoint_range<tripoint_bub_m
     // chosen point will have a good chance to hit one of them.
     // If there are only few suitable places, we have to find them all, otherwise this loop may never finish.
     for( int tries = 0; tries < 10; ++tries ) {
-        const tripoint_bub_ms p( rng( range.min().x(), range.max().x() ), rng( range.min().y(),
-                                 range.max().y() ),
-                                 rng( range.min().z(), range.max().z() ) );
+        const int rand_x = rng( range.min().x(), range.max().x() );
+        const int rand_y = rng( range.min().y(), range.max().y() );
+        const int rand_z = rng( range.min().z(), range.max().z() );
+        const tripoint_bub_ms p( rand_x, rand_y,
+                                 rand_z );
         if( predicate( p ) ) {
             return p;
         }

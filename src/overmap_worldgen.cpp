@@ -392,8 +392,10 @@ std::vector<region_voronoi_point> region_point_set::resolve() const
         if( remove_region ) {
             regions_weighted_mod.remove( selected_region );
         }
-        new_rv_point.region_point = original_point + point_rel_om( rng( -variance, variance ),
-                                    rng( -variance, variance ) );
+        const int variance_x = rng( -variance, variance );
+        const int variance_y = rng( -variance, variance );
+        new_rv_point.region_point = original_point + point_rel_om( variance_x,
+                                    variance_y );
         new_rv_point.region = selected_region;
         returned_points.emplace_back( new_rv_point );
     }

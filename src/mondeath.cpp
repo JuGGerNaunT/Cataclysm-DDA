@@ -87,9 +87,10 @@ static void scatter_chunks( map *here, const itype_id &chunk_name, int chunk_amt
     int placed_chunks = 0;
     while( placed_chunks < chunk_amt ) {
         bool drop_chunks = true;
-        tripoint_bub_ms tarp( z.pos_bub( *here ) + point( rng( -distance, distance ),
-                              rng( -distance,
-                                   distance ) ) );
+        const int dx = rng( -distance, distance );
+        const int dy = rng( -distance, distance );
+        tripoint_bub_ms tarp( z.pos_bub( *here ) + point( dx,
+                              dy ) );
         const std::vector<tripoint_bub_ms> traj = line_to( z.pos_bub( *here ), tarp );
 
         for( size_t j = 0; j < traj.size(); j++ ) {
@@ -147,7 +148,9 @@ item_location mdeath::splatter( map *here, monster &z )
         }
 
         for( int i = 0; i < number_of_gibs; ++i ) {
-            here->add_splatter( type_gib, random_entry( area ), rng( 1, i + 1 ) );
+            const tripoint_bub_ms splatter_pos = random_entry( area );
+            const int splatter_intensity = rng( 1, i + 1 );
+            here->add_splatter( type_gib, splatter_pos, splatter_intensity );
             here->add_splatter( type_blood, random_entry( area ) );
         }
     }

@@ -306,9 +306,11 @@ void weakpoint_effect::apply_to( Creature &target, int total_damage,
         return;
     }
     if( effect && !effect.is_empty() ) {
+        const time_duration effect_duration = rng( duration.first, duration.second );
+        const int effect_intensity = rng( intensity.first, intensity.second );
         target.add_effect( effect_source( attack.source ), effect,
-                           time_duration::from_turns( rng( duration.first, duration.second ) ),
-                           permanent, rng( intensity.first, intensity.second ) );
+                           time_duration::from_turns( effect_duration ),
+                           permanent, effect_intensity );
     }
     for( const effect_on_condition_id &eoc : effect_on_conditions ) {
         dialogue d( attack.source == nullptr ? nullptr : get_talker_for( *attack.source ),

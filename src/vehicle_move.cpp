@@ -1149,7 +1149,9 @@ veh_collision vehicle::part_collision( map &here, int part, const tripoint_abs_m
                 check_environmental_effects = true;
             }
 
-            time_stunned = time_duration::from_turns( ( rng( 0, dam ) > 10 ) + ( rng( 0, dam ) > 40 ) );
+            const int first_stun_roll = rng( 0, dam );
+            const int second_stun_roll = rng( 0, dam );
+            time_stunned = time_duration::from_turns( ( first_stun_roll > 10 ) + ( second_stun_roll > 40 ) );
             if( time_stunned > 0_turns ) {
                 critter->add_effect( effect_stunned, time_stunned );
             }

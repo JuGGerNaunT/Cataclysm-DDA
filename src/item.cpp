@@ -4707,8 +4707,10 @@ bool item::process_litcig( map &here, Character *carrier, const tripoint_bub_ms 
             type->invoke( carrier, invoke_loc, &here, pos, "transform" );
         }
         if( typeId() == itype_joint_lit && carrier != nullptr ) {
+            const int dx = rng( -1, 1 );
+            const int dy = rng( -1, 1 );
             carrier->add_effect( effect_weed_high, 1_minutes ); // one last puff
-            here.add_field( pos + point( rng( -1, 1 ), rng( -1, 1 ) ), field_type_id( "fd_weedsmoke" ), 2 );
+            here.add_field( pos + point( dx, dy ), field_type_id( "fd_weedsmoke" ), 2 );
             weed_msg( *carrier );
         }
         active = false;
@@ -4760,14 +4762,18 @@ bool item::process_litcig( map &here, Character *carrier, const tripoint_bub_ms 
             ( carrier->has_trait( trait_JITTERY ) && one_in( 200 ) ) ) {
             carrier->add_msg_if_player( m_bad, _( "Your shaking hand causes you to drop your %s." ),
                                         type_name() );
-            here.add_item_or_charges( pos + point( rng( -1, 1 ), rng( -1, 1 ) ), *this );
+            const int dx = rng( -1, 1 );
+            const int dy = rng( -1, 1 );
+            here.add_item_or_charges( pos + point( dx, dy ), *this );
             return true; // removes the item that has just been added to the map
         }
 
         if( carrier->has_effect( effect_sleep ) ) {
             carrier->add_msg_if_player( m_bad, _( "You fall asleep and drop your %s." ),
                                         type_name() );
-            here.add_item_or_charges( pos + point( rng( -1, 1 ), rng( -1, 1 ) ), *this );
+            const int dx = rng( -1, 1 );
+            const int dy = rng( -1, 1 );
+            here.add_item_or_charges( pos + point( dx, dy ), *this );
             return true; // removes the item that has just been added to the map
         }
     } else {

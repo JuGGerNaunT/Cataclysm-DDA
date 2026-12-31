@@ -1123,8 +1123,10 @@ vehicle *game::place_vehicle_nearby(
                     0_degrees, 90_degrees, 180_degrees, 270_degrees
                 }
             };
-            vehicle *veh = target_map.add_vehicle( id, tinymap_center, random_entry( angles ),
-                                                   rng( 50, 80 ), veh_spawn_status::UNDAMAGED, false );
+            const units::angle veh_angle = random_entry( angles );
+            const int veh_fuel = rng( 50, 80 );
+            vehicle *veh = target_map.add_vehicle( id, tinymap_center, veh_angle,
+                                                   veh_fuel, veh_spawn_status::UNDAMAGED, false );
             if( veh ) {
                 const tripoint_abs_ms abs_local = target_map.get_abs( tinymap_center );
                 tripoint_abs_sm quotient;
@@ -4640,8 +4642,10 @@ bool game::find_nearby_spawn_point( const tripoint_bub_ms &target, const mtype_i
     //find a legal outdoor place to spawn based on the specified radius,
     //we just try a bunch of random points and use the first one that works, it none do then no spawn
     for( int attempts = 0; attempts < 75; attempts++ ) {
-        target_point = target + tripoint( rng( -max_radius, max_radius ),
-                                          rng( -max_radius, max_radius ), 0 );
+        const int dx = rng( -max_radius, max_radius );
+        const int dy = rng( -max_radius, max_radius );
+        target_point = target + tripoint( dx,
+                                          dy, 0 );
         if( can_place_monster( monster( mt->id ), target_point ) &&
             ( open_air_allowed || here.has_floor_or_water( target_point ) ) &&
             ( !outdoor_only || here.is_outside( target_point ) ) &&
@@ -4663,8 +4667,10 @@ bool game::find_nearby_spawn_point( const tripoint_bub_ms &target, int min_radiu
     //find a legal outdoor place to spawn based on the specified radius,
     //we just try a bunch of random points and use the first one that works, it none do then no spawn
     for( int attempts = 0; attempts < 75; attempts++ ) {
-        target_point = target + tripoint( rng( -max_radius, max_radius ),
-                                          rng( -max_radius, max_radius ), 0 );
+        const int dx = rng( -max_radius, max_radius );
+        const int dy = rng( -max_radius, max_radius );
+        target_point = target + tripoint( dx,
+                                          dy, 0 );
         if( can_place_npc( target_point ) &&
             ( open_air_allowed || here.has_floor_or_water( target_point ) ) &&
             ( !outdoor_only || here.is_outside( target_point ) ) &&
@@ -9805,7 +9811,9 @@ void game::vertical_move( int movez, bool force, bool peeking )
     }
 
     if( here.ter( stairs ) == ter_t_manhole_cover ) {
-        here.spawn_item( stairs + point( rng( -1, 1 ), rng( -1, 1 ) ), itype_manhole_cover );
+        const int dx = rng( -1, 1 );
+        const int dy = rng( -1, 1 );
+        here.spawn_item( stairs + point( dx, dy ), itype_manhole_cover );
         here.ter_set( stairs, ter_t_manhole );
     }
 
@@ -10525,8 +10533,10 @@ void game::perhaps_add_random_npc( bool ignore_spawn_timers_and_rates )
             return;
         }
         const tripoint_abs_omt u_omt = u.pos_abs_omt();
-        spawn_point = u_omt + point( rng( -radius_spawn_range, radius_spawn_range ),
-                                     rng( -radius_spawn_range, radius_spawn_range ) );
+        const int dx = rng( -radius_spawn_range, radius_spawn_range );
+        const int dy = rng( -radius_spawn_range, radius_spawn_range );
+        spawn_point = u_omt + point( dx,
+                                     dy );
         // Only spawn random NPCs on z-level 0
         spawn_point.z() = 0;
         const oter_id oter = overmap_buffer.ter( spawn_point );

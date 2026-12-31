@@ -986,9 +986,14 @@ void resonance_cascade( const tripoint_bub_ms &p )
                 case 18:
                     here.destroy( dest );
                     break;
-                case 19:
-                    explosion( &player_character, dest, rng( 1, 10 ), rng( 0, 1 ) * rng( 0, 6 ), one_in( 4 ) );
+                case 19: {
+                    const int power = rng( 1, 10 );
+                    const int has_distance = rng( 0, 1 );
+                    const int distance = rng( 0, 6 );
+                    const bool fire = one_in( 4 );
+                    explosion( &player_character, dest, power, has_distance * distance, fire );
                     break;
+                }
                 default:
                     break;
             }
