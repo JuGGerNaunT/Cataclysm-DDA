@@ -68,7 +68,7 @@ jobs:
       env:
         SEED: ${{ needs.seed.outputs.seed }}
       run: |
-        for i in 1 2; do
+        for i in 1 2 3 4 5 6 7 8; do
           ./tests/cata_test --use-colour no --rng-seed "$SEED" --order lex --user-dir="test_user_dir_$i" "$TEST_FILTER" > "run_$i.log" 2>&1 || true
           grep -a -o 'RNG|[0-9]*|[^|]*|[^ ]*' "run_$i.log" > "trace_$i.txt" || true
           echo "run $i: $(wc -l < "trace_$i.txt") draws, $(md5sum < "trace_$i.txt")"
@@ -76,8 +76,16 @@ jobs:
 
     - name: Compare what the two runs found on the map
       run: |
-        for i in 1 2; do grep -a -o 'MAP|.*' "run_$i.log" > "map_$i.txt" || true; wc -l "map_$i.txt"; done
-        diff map_1.txt map_2.txt | head -n 60 || true
+        for i in 1 2 3 4 5 6 7 8; do grep -a -o 'MAP|.*' "run_$i.log" > "map_$i.txt" || true; done
+        md5sum map_*.txt
+        for i in 2 3 4 5 6 7 8; do
+          if ! cmp -s map_1.txt "map_$i.txt"; then
+            echo "=== run 1 against run $i"
+            diff map_1.txt "map_$i.txt" | head -n 40 || true
+            diff <(grep -a 'MAP|GEN' map_1.txt) <(grep -a 'MAP|GEN' "map_$i.txt") | head -n 20 || true
+            break
+          fi
+        done
 
     - name: Upload logs
       if: ${{ !cancelled() }}
