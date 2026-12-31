@@ -6,6 +6,8 @@
 #include <climits>
 #include <cstdint>
 #include <functional>
+#include <iostream>
+#include <string>
 #include <limits>
 #include <map>
 #include <memory>
@@ -38,6 +40,7 @@
 #include "dialogue.h"
 #include "enum_conversions.h"
 #include "enums.h"
+#include "field.h"
 #include "field_type.h"
 #include "flat_set.h"
 #include "game.h"
@@ -167,6 +170,35 @@ static constexpr int MON_RADIUS = 3;
 // Assumptions:
 // - The map supplied is empty, i.e. no grid entries are in use
 // - The map supports Z levels.
+namespace
+{
+void print_fingerprint( map &m, const char *stage, const tripoint_abs_omt &p, int z )
+{
+    std::string ter_text;
+    std::string furn_text;
+    std::string item_text;
+    std::string field_text;
+    for( int x = 0; x < SEEX * 2; x++ ) {
+        for( int y = 0; y < SEEY * 2; y++ ) {
+            const tripoint_bub_ms pnt( x, y, z );
+            ter_text += m.ter( pnt ).id().str() + ";";
+            furn_text += m.furn( pnt ).id().str() + ";";
+            for( const item &it : m.i_at( pnt ) ) {
+                item_text += std::to_string( x ) + "," + std::to_string( y ) + it.typeId().str() + ";";
+            }
+            for( const auto &fd : m.field_at( pnt ) ) {
+                field_text += std::to_string( x ) + "," + std::to_string( y ) + fd.first.id().str() + ";";
+            }
+        }
+    }
+    const std::hash<std::string> h;
+    std::cout << "MAP|GEN|" << stage << "|" << tripoint_abs_omt( p.x(), p.y(), z ).to_string() << "|"
+              << overmap_buffer.ter( tripoint_abs_omt( p.x(), p.y(), z ) ).id().str() << "|"
+              << Random::history_count() << "|T" << h( ter_text ) << "|F" << h( furn_text )
+              << "|I" << h( item_text ) << "|D" << h( field_text ) << std::endl;
+}
+} // namespace
+
 void map::generate( const tripoint_abs_omt &p, const time_point &when, bool save_results,
                     bool run_post_process )
 {
@@ -265,6 +297,7 @@ void map::generate( const tripoint_abs_omt &p, const time_point &when, bool save
             !terrain_type->has_uniform_terrain() ) {
             draw_map( dat );
         }
+        print_fingerprint( *this, "draw", p, gridz );
 
         // Merge the overlays generated earlier into the current Z level now we have the base map on it.
         for( int gridx = 0; gridx <= 1; gridx++ ) {
@@ -343,6 +376,8 @@ void map::generate( const tripoint_abs_omt &p, const time_point &when, bool save
             }
         }
 
+        print_fingerprint( *this, "extras", p, gridz );
+
         // Apply post-process generators
         if( run_post_process ) {
             if( any_missing || !save_results ) {
@@ -377,6 +412,10 @@ void map::generate( const tripoint_abs_omt &p, const time_point &when, bool save
                 }
             }
         }
+    }
+
+    for( int gridz = OVERMAP_HEIGHT; gridz >= -OVERMAP_DEPTH; gridz-- ) {
+        print_fingerprint( *this, "final", p, gridz );
     }
 
     const weather_generator &wgen = get_weather().get_cur_weather_gen();

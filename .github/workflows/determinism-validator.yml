@@ -77,9 +77,7 @@ jobs:
     - name: Compare what the two runs found on the map
       run: |
         for i in 1 2; do grep -a -o 'MAP|.*' "run_$i.log" > "map_$i.txt" || true; wc -l "map_$i.txt"; done
-        diff map_1.txt map_2.txt | head -n 80 || true
-        echo "=== funnels, run 1"; grep -a 'MAP|FUN' map_1.txt | head -n 30 || true
-        echo "=== funnels, run 2"; grep -a 'MAP|FUN' map_2.txt | head -n 30 || true
+        diff map_1.txt map_2.txt | head -n 60 || true
 
     - name: Upload logs
       if: ${{ !cancelled() }}
